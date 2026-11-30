@@ -25,6 +25,8 @@
 @section('actions')
   @can('product')
     <a href="{{ route('backend.categories.index', ['type' => 'product']) }}" class="ant-btn">{{ ant_icon('folder') }}<span class="max-sm:hidden">Danh mục</span></a>
+    {{-- Xuất Excel theo đúng bộ lọc đang xem (không lọc = tất cả sản phẩm) --}}
+    <a href="{{ route('backend.products.export', array_filter($filter, fn ($v) => $v !== '')) }}" class="ant-btn" id="product-export" title="Tải file Excel các sản phẩm đang hiển thị theo bộ lọc" aria-label="Xuất Excel">{{ ant_icon('download') }}<span class="max-sm:hidden">Xuất Excel</span></a>
   @endcan
   @if ($canAdd)
     <a href="{{ route('backend.products.create') }}" class="ant-btn ant-btn-primary" aria-label="Thêm sản phẩm">{{ ant_icon('plus') }}<span class="max-sm:hidden">Thêm sản phẩm</span></a>

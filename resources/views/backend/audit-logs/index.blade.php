@@ -14,7 +14,7 @@
     $url = fn (array $changes = []) => route('backend.audit-logs.index', array_filter([...$current, ...$changes], fn ($v) => $v !== null && $v !== ''));
     $filtering = $current !== [];
     $actionTag = [
-        'created' => 'ant-tag-green', 'updated' => 'ant-tag-blue', 'deleted' => 'ant-tag-red', 'bulk_deleted' => 'ant-tag-red',
+        'created' => 'ant-tag-green', 'updated' => 'ant-tag-blue', 'deleted' => 'ant-tag-red', 'bulk_deleted' => 'ant-tag-red', 'exported' => 'ant-tag-purple',
         'restored' => 'ant-tag-purple', 'login' => 'ant-tag-cyan', 'logout' => '', 'login_failed' => 'ant-tag-orange',
     ];
     $fmt = fn ($value) => match (true) {

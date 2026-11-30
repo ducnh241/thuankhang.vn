@@ -18,6 +18,8 @@
         </include>
     </source>
     <php>
+        <!-- Bộ test đã lớn (gần 400 test, có đọc / ghi file Excel bằng PhpSpreadsheet): 128M mặc định không đủ -->
+        <ini name="memory_limit" value="512M"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

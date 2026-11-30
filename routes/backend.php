@@ -131,6 +131,7 @@ Route::prefix('backend')->group(function () {
 
         // Sản phẩm (quyền: product, product/add|edit|delete — chung với danh mục sản phẩm). Xóa = xóa mềm.
         Route::get('product', [ProductController::class, 'index'])->name('products.index')->can('product');
+        Route::get('product/export', [ProductController::class, 'export'])->name('products.export')->can('product');
         Route::get('product/create', [ProductController::class, 'create'])->name('products.create')->can('product/add');
         Route::post('product', [ProductController::class, 'store'])->name('products.store')->can('product/add');
         Route::post('product/bulk-destroy', [ProductController::class, 'bulkDestroy'])->name('products.bulk-destroy')->can('product/delete');

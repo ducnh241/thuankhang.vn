@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Exports\ProductsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\ProductRequest;
+use App\Models\AuditLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
@@ -16,10 +18,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Sản phẩm (A6): danh sách (tab đang bán / đang ẩn, tìm theo tên / mã, lọc danh mục gồm cả danh mục con), trang thêm /
- * sửa (giá bán, ảnh nhiều tấm, mô tả soạn bằng trình soạn thảo). Xóa = xóa mềm (đơn hàng còn tham chiếu).
+ * Sản phẩm (A6): danh sách (tab đang bán / đang ẩn, tìm theo tên / mã, lọc danh mục gồm cả danh mục con), xuất Excel theo
+ * bộ lọc đang xem, trang thêm / sửa (giá bán, ảnh nhiều tấm, mô tả soạn bằng trình soạn thảo). Xóa = xóa mềm (đơn hàng còn tham chiếu).
  */
 class ProductController extends Controller
 {
@@ -27,27 +31,12 @@ class ProductController extends Controller
 
     public function index(Request $request): View|RedirectResponse
     {
-        $tab = $this->queryString($request, 'tab');
-        $categories = Category::tree(Category::TYPE_PRODUCT);
-        $categoryId = $this->queryString($request, 'category_id');
-        $filter = [
-            'q' => $this->queryString($request, 'q'),
-            'tab' => array_key_exists($tab, self::TABS) ? $tab : '',
-            'category_id' => ctype_digit($categoryId) && $categories->contains('id', (int) $categoryId) ? $categoryId : '',
-        ];
-
-        $base = Product::query()
-            ->when($filter['q'] !== '', function (Builder $query) use ($filter) {
-                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filter['q']).'%';
-                $query->where(fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$like]));
-            })
-            ->when($filter['category_id'] !== '', fn ($q) => $q->whereIn('category_id', $this->subtreeIds($categories, (int) $filter['category_id'])));
+        [$base, $filter, $categories] = $this->listQuery($request);
 
         $byStatus = (clone $base)->selectRaw('status, COUNT(*) as cnt')->groupBy('status')->pluck('cnt', 'status');
         $counts = ['' => (int) $byStatus->sum(), 'on_sale' => (int) ($byStatus[1] ?? 0), 'hidden' => (int) ($byStatus[0] ?? 0)];
 
-        $products = (clone $base)
-            ->when($filter['tab'] !== '', fn ($q) => $q->where('status', $filter['tab'] === 'on_sale'))
+        $products = $this->withTab($base, $filter)
             ->with(['category:id,name', 'cover', 'activeVariants'])
             ->orderBy('sort_order')->orderByDesc('id')
             ->paginate(30)
@@ -58,6 +47,29 @@ class ProductController extends Controller
         }
 
         return view('backend.products.index', compact('products', 'filter', 'counts', 'categories'));
+    }
+
+    /**
+     * Xuất Excel (.xlsx) các sản phẩm đang có (chưa xóa) theo đúng bộ lọc đang xem ở danh sách (tab, từ khóa, danh mục —
+     * không lọc gì = tất cả), cùng thứ tự; mỗi biến thể một dòng (App\Exports\ProductsExport). Ghi một dòng nhật ký.
+     */
+    public function export(Request $request): BinaryFileResponse|RedirectResponse
+    {
+        if (! ProductsExport::available()) {
+            return back()->with('error', 'Máy chủ thiếu phần mở rộng zip của PHP nên chưa xuất được file Excel. Hãy nhờ bên hosting bật "zip".');
+        }
+        [$base, $filter] = $this->listQuery($request);
+        $products = $this->withTab($base, $filter)->orderBy('sort_order')->orderByDesc('id');
+
+        $applied = array_filter([
+            $filter['tab'] !== '' ? 'tab '.self::TABS[$filter['tab']] : null,
+            $filter['q'] !== '' ? 'từ khóa "'.$filter['q'].'"' : null,
+            $filter['category_id'] !== '' ? 'danh mục #'.$filter['category_id'] : null,
+        ]);
+        AuditLog::record('exported', Product::class, null, 'Xuất Excel '.(clone $products)->count().' sản phẩm, '
+            .ProductsExport::rowCount($products).' dòng'.($applied ? ' (lọc: '.implode(', ', $applied).')' : ''));
+
+        return Excel::download(new ProductsExport($products), 'san-pham-'.now()->format('Ymd-Hi').'.xlsx');
     }
 
     public function create(): View
@@ -186,6 +198,38 @@ class ProductController extends Controller
     }
 
     /** Id danh mục và mọi danh mục con cháu của nó (cây đã nạp sẵn). */
+    /**
+     * Bộ lọc của danh sách (dùng chung cho trang danh sách và file xuất): truy vấn đã lọc từ khóa (tên / mã) + danh mục (gồm
+     * danh mục con) nhưng CHƯA lọc tab, bộ lọc đã chuẩn hóa, cây danh mục sản phẩm.
+     *
+     * @return array{0: Builder, 1: array{q: string, tab: string, category_id: string}, 2: Collection}
+     */
+    private function listQuery(Request $request): array
+    {
+        $tab = $this->queryString($request, 'tab');
+        $categories = Category::tree(Category::TYPE_PRODUCT);
+        $categoryId = $this->queryString($request, 'category_id');
+        $filter = [
+            'q' => $this->queryString($request, 'q'),
+            'tab' => array_key_exists($tab, self::TABS) ? $tab : '',
+            'category_id' => ctype_digit($categoryId) && $categories->contains('id', (int) $categoryId) ? $categoryId : '',
+        ];
+
+        $base = Product::query()
+            ->when($filter['q'] !== '', function (Builder $query) use ($filter) {
+                $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filter['q']).'%';
+                $query->where(fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$like]));
+            })
+            ->when($filter['category_id'] !== '', fn ($q) => $q->whereIn('category_id', $this->subtreeIds($categories, (int) $filter['category_id'])));
+
+        return [$base, $filter, $categories];
+    }
+
+    private function withTab(Builder $base, array $filter): Builder
+    {
+        return (clone $base)->when($filter['tab'] !== '', fn ($q) => $q->where('status', $filter['tab'] === 'on_sale'));
+    }
+
     private function subtreeIds(Collection $categories, int $rootId): array
     {
         $ids = [$rootId];

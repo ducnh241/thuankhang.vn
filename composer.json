@@ -13,6 +13,7 @@
         "bacon/bacon-qr-code": "^3.0",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "maatwebsite/excel": "^4.0",
         "symfony/html-sanitizer": "^7.4"
     },
     "require-dev": {
@@ -87,7 +88,8 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
-        }
+        },
+        "platform-check": "php-only"
     },
     "minimum-stability": "stable",
     "prefer-stable": true

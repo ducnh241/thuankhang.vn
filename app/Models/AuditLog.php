@@ -22,6 +22,7 @@ class AuditLog extends Model
         'deleted' => 'Xóa',
         'restored' => 'Khôi phục',
         'bulk_deleted' => 'Xóa hàng loạt',
+        'exported' => 'Xuất file',
         'login' => 'Đăng nhập',
         'logout' => 'Đăng xuất',
         'login_failed' => 'Đăng nhập sai',

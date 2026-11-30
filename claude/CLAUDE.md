@@ -417,6 +417,19 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   `setting` chỉ xem. Máy chủ SMTP chỉ nhận tên miền + cổng 25 / 465 / 587 / 2525. Tin chỉ gồm mã đơn, tên người nhận, số
   tiền, hình thức nhận, link đơn trong quản trị. Test: `tests/Feature/OrderNotificationTest.php`.
 
+## Xuất / nhập Excel — dùng Laravel Excel (30/11/2026)
+
+- Chủ dự án yêu cầu dùng thư viện (sau còn nhiều chức năng xuất / nhập): `maatwebsite/excel` ^4.0 (trên PhpSpreadsheet 5).
+  `composer.json` đặt `config.platform-check = "php-only"`: kiểm tra lúc chạy chỉ xét phiên bản PHP, để hosting thiếu một
+  phần mở rộng (zip, gd…) chỉ làm hỏng chức năng xuất chứ không làm sập cả website.
+- Mọi file xuất kế thừa `App\Exports\BaseExport`: tiêu đề đậm + nền xám, cố định dòng đầu, nút lọc; chữ luôn ghi dạng chữ
+  (không thành công thức — chống chèn công thức), số dạng số; cột trong `linkColumns()` thành link bấm được.
+- Sản phẩm: nút "Xuất Excel" ở `backend/product` → `backend/product/export` (`ProductController::export`, quyền `product`,
+  `App\Exports\ProductsExport`): theo ĐÚNG bộ lọc đang xem (tab, từ khóa, danh mục gồm con; không lọc = tất cả sản phẩm
+  chưa xóa), cùng thứ tự; **mỗi biến thể một dòng**. Cột: Tên sản phẩm, Biến thể, Mã (biến thể, trống thì của sản phẩm), Danh
+  mục, Thương hiệu, Xuất xứ, Ảnh (link ảnh biến thể / ảnh đại diện), Giá (đ) (giá biến thể, trống thì giá sản phẩm),
+  Trạng thái (Đang bán / Đang ẩn / Ngừng bán). Ghi audit log `exported`. Test: `tests/Feature/ProductExportTest.php`.
+
 ## Thêm vào màn hình chính — mở website như ứng dụng (19/11/2026)
 
 - Website là PWA tối giản (KHÔNG có service worker, không chạy offline): `/manifest.webmanifest`
