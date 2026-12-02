@@ -41,7 +41,7 @@
       <section class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-br from-brand-700 via-brand-600 to-emerald-500 p-5 text-white shadow-sm md:p-7" data-join-card>
         <div class="max-w-2xl">
           <h1 class="text-xl leading-snug font-bold md:text-3xl">{{ $site['seo_title'] ?: 'Mua sắm thông minh, giới thiệu bạn bè nhận hoa hồng' }}</h1>
-          <p class="mt-2 text-sm text-brand-50/90 md:text-base">{{ $site['seo_description'] ?: 'Thanh toán QR tiện lợi, giao tận nơi hoặc nhận tại văn phòng tỉnh. Mời bạn bè mua hàng để nhận hoa hồng 2 tầng.' }}</p>
+          <p class="mt-2 text-sm text-brand-50/90 md:text-base">{{ $site['seo_description'] ?: 'Thanh toán QR tiện lợi, giao tận nơi hoặc nhận tại văn phòng tỉnh. Mời bạn bè mua hàng để nhận hoa hồng giới thiệu.' }}</p>
         </div>
         <div class="flex gap-3">
           <a href="{{ route('member.register') }}" class="rounded-full bg-white px-6 py-2.5 text-sm font-semibold text-brand-800 shadow hover:bg-brand-50">Đăng ký</a>
