@@ -1,9 +1,10 @@
 @extends('layouts.backend')
 
 {{-- Sổ hoa hồng của một thành viên (mở từ nút "Xem sổ hoa hồng" ở trang chi tiết) — để quản trị đối chiếu với ví thành viên
-     thấy trên website. Mỗi dòng = hoa hồng F1 hoặc F2 của một đơn đã thanh toán: đơn, người mua, cấp + tỉ lệ của người hưởng
+     thấy trên website. Mỗi dòng = hoa hồng giới thiệu (F1) của một đơn đã thanh toán: đơn, người mua, cấp + tỉ lệ của người hưởng
      lúc tính, tiền hàng → cơ sở (trừ phí doanh nghiệp) → hoa hồng → chia ví rút tiền / tái tiêu dùng / thuế TNCN. Dòng không được
-     nhận (chưa kích hoạt / bị khóa / tỉ lệ 0%) vẫn hiện kèm lý do. Lọc ?tier, ?status. --}}
+     nhận (chưa kích hoạt / bị khóa / tỉ lệ 0%) vẫn hiện kèm lý do. Lọc ?status; ?view=superseded = dòng cũ đã tính lại theo
+     chính sách mới 10/12/2026 (có cả F2 — đã bỏ). --}}
 @php
     use App\Models\Commission;
     use App\Support\Money;
@@ -55,32 +56,22 @@
         <div class="text-xs {{ $muted }}">Tháng {{ now()->format('m/Y') }}</div>
         <div class="text-xl font-semibold tabular-nums">{{ Money::format($wallet['month']) }} đ</div>
       </div>
-      <div>
-        <div class="text-xs {{ $muted }}">F1 (trực tiếp)</div>
-        <div class="text-xl font-semibold tabular-nums" data-wallet-f1>{{ Money::format($wallet['f1']) }} đ</div>
-      </div>
-      <div>
-        <div class="text-xs {{ $muted }}">F2 (gián tiếp)</div>
-        <div class="text-xl font-semibold tabular-nums" data-wallet-f2>{{ Money::format($wallet['f2']) }} đ</div>
-      </div>
     </div></div>
     <div class="border-t border-[#f0f0f0] px-6 py-3 text-xs {{ $muted }}">
       Cấp hiện tại: <strong class="text-[rgba(0,0,0,0.85)]">{{ $member->level?->name ?? '—' }}</strong> ·
       Hoa hồng = floor(cơ sở × tỉ lệ theo cấp của người hưởng lúc đơn được thanh toán). Cơ sở = tiền hàng của đơn (giá bán đã gồm thuế) × (1 − phí doanh nghiệp, hiện {{ Commission::percentLabel($feePercent) }}), không tính phí giao hàng.
       Mỗi khoản hoa hồng chia: ví rút tiền = hoa hồng − tái tiêu dùng − thuế TNCN; ví tái tiêu dùng = floor(hoa hồng × tỉ lệ); thuế TNCN = floor(hoa hồng × thuế) — tỉ lệ ở Tham số chung, lưu theo từng dòng.
-      F1: đơn của người do thành viên này trực tiếp giới thiệu; F2: đơn của người do F1 giới thiệu.
+      Hoa hồng giới thiệu: đơn của người do thành viên này trực tiếp giới thiệu (F1). Từ 10/12/2026 không còn hoa hồng F2.
     </div>
   </div>
 
   <div class="ant-card ant-card-bordered" data-card="commission-lines">
     <div class="flex flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3">
       <div class="flex items-center gap-2">
-        <span class="{{ $muted }}">Tầng:</span>
-        <div class="ant-btn-group" role="group" aria-label="Lọc theo tầng">
-          <a href="{{ $url(['tier' => null, 'page' => null]) }}" @class(['ant-btn ant-btn-sm', 'ant-btn-primary' => $filter['tier'] === ''])>Tất cả</a>
-          @foreach (Commission::TIERS as $tier => $label)
-            <a href="{{ $url(['tier' => $tier, 'page' => null]) }}" @class(['ant-btn ant-btn-sm', 'ant-btn-primary' => $filter['tier'] === $tier])>{{ $tier }}</a>
-          @endforeach
+        <span class="{{ $muted }}">Hiển thị:</span>
+        <div class="ant-btn-group" role="group" aria-label="Dòng đang hiệu lực hay đã tính lại">
+          <a href="{{ $url(['view' => null, 'page' => null]) }}" @class(['ant-btn ant-btn-sm', 'ant-btn-primary' => $filter['view'] === ''])>Đang hiệu lực</a>
+          <a href="{{ $url(['view' => 'superseded', 'page' => null]) }}" @class(['ant-btn ant-btn-sm', 'ant-btn-primary' => $filter['view'] === 'superseded']) title="Dòng cũ đã được tính lại theo chính sách mới (giữ để đối chiếu)">Đã tính lại ({{ $count($supersededCount) }})</a>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -121,7 +112,7 @@
                   @can('order')<a href="{{ route('backend.orders.show', $line->order) }}" class="font-mono">{{ $line->order?->code }}</a>@else<span class="font-mono">{{ $line->order?->code }}</span>@endcan
                 </td>
                 <td class="ant-table-cell whitespace-nowrap">@can('member')<a href="{{ route('backend.members.show', $line->buyer_id) }}">{{ $line->buyer?->full_name }}</a>@else{{ $line->buyer?->full_name }}@endcan</td>
-                <td class="ant-table-cell"><span class="ant-tag ant-tag-{{ $line->tier === 'F1' ? 'blue' : 'purple' }} m-0">{{ $line->tier }}</span></td>
+                <td class="ant-table-cell whitespace-nowrap"><span class="ant-tag ant-tag-{{ $line->tier === 'F1' ? 'blue' : 'purple' }} m-0" title="{{ $line->tierLabel() }}">{{ $line->tier }}</span>@if ($line->isSuperseded())<div class="text-xs {{ $muted }}" data-superseded>Đã tính lại {{ $line->superseded_at->format('d/m/Y') }}</div>@endif</td>
                 <td class="ant-table-cell whitespace-nowrap">{{ $line->level_name ?? '—' }}</td>
                 <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right">{{ Money::format($line->goods_amount) }} đ</td>
                 <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" title="Tiền hàng − {{ Commission::percentLabel($line->fee_percent) }} phí doanh nghiệp">{{ Money::format($line->base_amount) }} đ</td>
@@ -147,11 +138,11 @@
                 <td colspan="12" class="ant-table-cell">
                   <div class="ant-empty ant-empty-normal">
                     <div class="ant-empty-image">{{ ant_icon('wallet', '', 'font-size: 40px; color: rgba(0, 0, 0, 0.25)') }}</div>
-                    @if ($filter['tier'] !== '' || $filter['status'] !== '')
+                    @if ($filter['view'] !== '' || $filter['status'] !== '')
                       <p class="ant-empty-description"><strong class="block text-[rgba(0,0,0,0.85)]">Không có dòng nào khớp bộ lọc</strong></p>
                       <div class="ant-empty-footer"><a href="{{ route('backend.members.commissions', $member) }}" class="ant-btn"><span>Bỏ lọc</span></a></div>
                     @else
-                      <p class="ant-empty-description"><strong class="block text-[rgba(0,0,0,0.85)]">Chưa có hoa hồng nào</strong>Hoa hồng được ghi khi đơn của F1 / F2 của thành viên này được xác nhận thanh toán.</p>
+                      <p class="ant-empty-description"><strong class="block text-[rgba(0,0,0,0.85)]">Chưa có hoa hồng nào</strong>Hoa hồng được ghi khi đơn của người do thành viên này giới thiệu (F1) được xác nhận thanh toán.</p>
                     @endif
                   </div>
                 </td>

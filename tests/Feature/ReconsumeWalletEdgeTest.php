@@ -172,27 +172,27 @@ class ReconsumeWalletEdgeTest extends TestCase
         $this->assertSame(1000000, (int) $buyer->fresh()->cumulative_amount);
     }
 
-    public function test_wallet_order_levels_up_the_buyer_and_pays_f1_and_f2(): void
+    public function test_wallet_order_levels_up_the_buyer_and_pays_only_f1(): void
     {
         $agent = Member::factory()->create(['level_id' => Level::where('name', 'Đại lý')->value('id'), 'activated_at' => now()->subDay()]);
         $ctv = Member::factory()->create(['referrer_id' => $agent->id, 'level_id' => Level::where('name', 'Cộng tác viên')->value('id'), 'activated_at' => now()->subDay()]);
         $buyer = Member::factory()->create(['referrer_id' => $ctv->id]);
         $this->fund($buyer, 3000000);
-        // Tuyến trên chuyển ví cho người mua (cùng chuỗi người bị khóa khi thanh toán)
+        // Người cách hai tầng chuyển ví cho người mua (không còn nằm trong chuỗi bị khóa khi thanh toán vì không nhận hoa hồng)
         MemberKyc::factory()->create(['member_id' => $agent->id, 'status' => MemberKyc::STATUS_APPROVED]);
         $this->fund($agent, 100000);
         $this->assertIsArray(Wallet::transfer($agent, $buyer, 100000));
-        $this->assertSame([$buyer->id, $ctv->id, $agent->id], Wallet::buyerChainIds($buyer->id));
+        $this->assertSame([$buyer->id, $ctv->id], Wallet::buyerChainIds($buyer->id));
 
         $this->payByWallet($buyer, $this->product(['price' => 3000000]), 1)->assertSessionHas('success');
         $order = Order::sole();
-        $this->assertSame('Cộng tác viên', $buyer->fresh()->level->name);
+        $this->assertSame('Đại lý', $buyer->fresh()->level->name);   // 3.000.000 ≥ mốc Đại lý 3tr (bảng 10/12/2026)
         $this->assertSame(100000, $buyer->walletBalance(self::R));
         $lines = Commission::where('order_id', $order->id)->orderBy('tier')->get();
-        // Cơ sở 3.000.000 × 95% = 2.850.000; F1 (CTV 10%) = 285.000, F2 (Đại lý 7%) = 199.500 — chia 70 / 20 / 10
-        $this->assertSame([['F1', $ctv->id, 285000], ['F2', $agent->id, 199500]], $lines->map(fn ($l) => [$l->tier, $l->beneficiary_id, $l->amount])->all());
+        // Cơ sở 3.000.000 × 95% = 2.850.000; F1 (CTV 10%) = 285.000 — chia 70 / 20 / 10; người trên CTV không nhận
+        $this->assertSame([['F1', $ctv->id, 285000]], $lines->map(fn ($l) => [$l->tier, $l->beneficiary_id, $l->amount])->all());
         $this->assertSame(57000, $ctv->walletBalance(self::R));
-        $this->assertSame(199500 - 19950 - 39900, $agent->walletBalance(self::C));
+        $this->assertSame(0, $agent->walletBalance(self::C));
     }
 
     public function test_topup_bill_resubmitted_after_reject_replaces_the_old_file_and_overdue_topup_cannot_be_reported(): void

@@ -21,7 +21,7 @@ use RuntimeException;
  *
  * F0 = thành viên id 1. F1 = hai người F0 đã giới thiệu. F2 = bốn thành viên mẫu tạo thêm (hai người dưới mỗi F1, tên có chữ
  * "(mẫu)"). Tạo 22 đơn đã thanh toán trong tháng 11/2026: 20 đơn của F1 / F2 và 2 đơn F0 tự mua để F0 đi qua ba mức tỉ lệ —
- * Khách hàng (0%) → Cộng tác viên (F1 10% / F2 7%) → Đại lý (F1 20% / F2 7%). Mỗi đơn đi đúng luồng thật
+ * Khách hàng (0%) → các cấp có hoa hồng (từ 10/12/2026 chỉ còn hoa hồng F1 — đơn của F2 không còn trả cho F0). Mỗi đơn đi đúng luồng thật
  * (OrderPayment::confirm): ghi hoa hồng vào ví, cộng doanh số, kích hoạt, lên cấp — với đồng hồ đặt về thời điểm của đơn.
  * Chạy lại không tạo trùng (nhận biết qua mã giao dịch DEMO-HH-xx).
  */

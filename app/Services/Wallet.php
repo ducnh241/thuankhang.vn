@@ -61,18 +61,18 @@ class Wallet
     }
 
     /**
-     * Người mua + F1 + F2 (đúng những người CommissionEngine sẽ khóa khi đơn được thanh toán). Đơn trả bằng ví khóa cả chuỗi
-     * này theo thứ tự id NGAY TỪ ĐẦU — nếu chỉ khóa người mua trước rồi engine mới khóa tuyến trên, một lệnh chuyển ví từ tuyến
-     * trên sang người mua chạy cùng lúc (khóa theo id tăng) có thể khóa chéo (deadlock).
+     * Người mua + người giới thiệu trực tiếp (đúng những người CommissionEngine sẽ khóa khi đơn được thanh toán — chỉ còn
+     * hoa hồng F1 từ 10/12/2026). Đơn trả bằng ví khóa cả chuỗi này theo thứ tự id NGAY TỪ ĐẦU — nếu chỉ khóa người mua
+     * trước rồi engine mới khóa tuyến trên, một lệnh chuyển ví từ tuyến trên sang người mua chạy cùng lúc (khóa theo id
+     * tăng) có thể khóa chéo (deadlock).
      *
      * @return list<int>
      */
     public static function buyerChainIds(int $buyerId): array
     {
         $f1 = Member::whereKey($buyerId)->value('referrer_id');
-        $f2 = $f1 ? Member::whereKey($f1)->value('referrer_id') : null;
 
-        return array_values(array_unique(array_filter([$buyerId, $f1, $f2])));
+        return array_values(array_unique(array_filter([$buyerId, $f1])));
     }
 
     /** Trừ ví tái tiêu dùng của người mua để thanh toán đơn. Gọi trong transaction tạo đơn, người mua đã khóa. */

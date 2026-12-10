@@ -10,7 +10,8 @@ use LogicException;
  * Bút toán ví của thành viên: amount có dấu (+ cộng, − trừ), balance_after = số dư CỦA VÍ ĐÓ ngay sau bút toán. Chỉ ghi
  * thêm; số dư mỗi ví = tổng amount của ví (Member::walletBalance($wallet)). Hai ví: cash (rút tiền — 70% hoa hồng) và
  * reconsume (tái tiêu dùng — 20%); 10% thuế TNCN khấu trừ không vào ví (ghi ở commission_ledger.tax_amount).
- * Loại: commission (hoa hồng F1 / F2), split (chia lại hoa hồng cũ đã cộng 100% trước 19/11/2026); từ 21/11/2026 ví tái
+ * Loại: commission (hoa hồng giới thiệu F1; trước 10/12/2026 có cả F2), commission_adjust (chênh lệch khi tính lại hoa hồng
+ * đơn cũ theo bảng mới — lệnh commissions:recalculate), split (chia lại hoa hồng cũ đã cộng 100% trước 19/11/2026); từ 21/11/2026 ví tái
  * tiêu dùng dùng được (App\Services\Wallet): purchase (trừ ví khi mua hàng — order_id), transfer_out / transfer_in (chuyển ví
  * cho thành viên khác — counterpart_id), topup (nạp tiền đã được kế toán xác nhận — topup_id), convert (chuyển từ ví rút
  * tiền sang ví tái tiêu dùng: một bút toán trừ ví rút + một bút toán cộng ví tái tiêu dùng). Rút tiền làm ở Step 9.
@@ -35,11 +36,14 @@ class WalletTransaction extends Model
 
     public const TYPE_PROFIT_SHARE = 'profit_share';
 
+    /** Điều chỉnh khi tính lại hoa hồng đơn cũ theo bảng mới (lệnh commissions:recalculate, 10/12/2026). */
+    public const TYPE_COMMISSION_ADJUST = 'commission_adjust';
+
     public const TYPES = [
         self::TYPE_COMMISSION => 'Hoa hồng', self::TYPE_SPLIT => 'Chia lại hoa hồng cũ',
         self::TYPE_PURCHASE => 'Thanh toán đơn hàng', self::TYPE_TRANSFER_OUT => 'Chuyển tiền đi',
         self::TYPE_TRANSFER_IN => 'Nhận tiền chuyển', self::TYPE_TOPUP => 'Nạp tiền', self::TYPE_CONVERT => 'Chuyển giữa hai ví',
-        self::TYPE_PROFIT_SHARE => 'Đồng chia',
+        self::TYPE_PROFIT_SHARE => 'Đồng chia', self::TYPE_COMMISSION_ADJUST => 'Điều chỉnh hoa hồng (tính lại)',
     ];
 
     public const WALLET_CASH = 'cash';
@@ -68,9 +72,10 @@ class WalletTransaction extends Model
         return $this->belongsTo(Member::class);
     }
 
+    /** Dòng hoa hồng của bút toán — kể cả dòng đã được tính lại (bút toán điều chỉnh trỏ tới dòng cũ). */
     public function commission(): BelongsTo
     {
-        return $this->belongsTo(Commission::class);
+        return $this->belongsTo(Commission::class)->withoutGlobalScope('current');
     }
 
     public function order(): BelongsTo

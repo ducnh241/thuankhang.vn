@@ -1,7 +1,7 @@
 @extends('frontend.layouts.app')
 
 {{-- Trang tài khoản thành viên (Step 3): thông tin, cấp, link / mã giới thiệu, người giới thiệu, số F1. Bảng điều khiển
-     affiliate đầy đủ (S8: tiến độ lên cấp, F1 / F2, doanh số, hoa hồng) làm ở Step 10. --}}
+     affiliate đầy đủ (S8: tiến độ lên cấp, F1, doanh số, hoa hồng) làm ở Step 10. --}}
 @section('title', 'Tài khoản')
 @section('robots', 'noindex, nofollow')
 

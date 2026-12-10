@@ -32,7 +32,7 @@ use Illuminate\View\View;
  *
  * Thanh toán bằng ví tái tiêu dùng (21/11/2026): chỉ chọn được khi số dư ví ≥ tổng đơn (không trả nửa ví nửa chuyển khoản).
  * Cùng transaction tạo đơn: trừ ví (Wallet::payOrder) rồi OrderPayment::confirm() với mã giao dịch "VI-<mã đơn>" → đơn sang
- * thẳng "Đã thanh toán", không cần kế toán; tính như đơn thường (kích hoạt, doanh số / lên cấp, hoa hồng F1 / F2). Đơn trả
+ * thẳng "Đã thanh toán", không cần kế toán; tính như đơn thường (kích hoạt, doanh số / lên cấp, hoa hồng giới thiệu F1). Đơn trả
  * bằng ví không bị giới hạn số đơn chưa thanh toán (đơn thanh toán ngay).
  */
 class CheckoutController extends Controller

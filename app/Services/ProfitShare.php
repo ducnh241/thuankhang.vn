@@ -10,6 +10,7 @@ use App\Models\ProfitShareEntry;
 use App\Models\ProfitShareGroup;
 use App\Models\ProfitShareLine;
 use App\Models\ProfitSharePeriod;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Support\AffiliateSettings;
@@ -34,6 +35,12 @@ use Illuminate\Support\Facades\DB;
  */
 class ProfitShare
 {
+    /**
+     * Khóa settings lưu các nhóm đồng chia đã cố định: JSON [{level_id, min}] (mốc gói = mức nhận đủ). Có giá trị thì đồng
+     * chia KHÔNG đổi theo mốc cấp bậc nữa.
+     */
+    public const FROZEN_BANDS_KEY = 'aff_profit_share_bands';
+
     /** Ngày cuối (của tháng sau) còn được duyệt bảng chia. */
     public const APPROVE_LAST_DAY = 5;
 
@@ -73,6 +80,19 @@ class ProfitShare
      */
     public static function bands(): array
     {
+        // Mốc đồng chia đã cố định (migration 2026_12_10_000001 lưu lại mốc cũ trước khi đổi mốc cấp bậc — chủ dự án sẽ
+        // tính lại đồng chia sau): nhóm theo đúng các cấp + mốc đã lưu, không theo mốc cấp hiện tại
+        $frozen = json_decode((string) Setting::where('key', self::FROZEN_BANDS_KEY)->value('value'), true);
+        if (is_array($frozen) && $frozen !== []) {
+            $levels = Level::whereIn('id', array_column($frozen, 'level_id'))->get()->keyBy('id');
+            $rows = collect($frozen)->filter(fn ($row) => isset($levels[$row['level_id']]))->sortBy('min')->values();
+
+            return $rows->map(fn (array $row, int $i) => [
+                'level' => $levels[$row['level_id']], 'min' => (int) $row['min'],
+                'max' => isset($rows[$i + 1]) ? (int) $rows[$i + 1]['min'] : null, 'cap' => (int) $row['min'],
+            ])->all();
+        }
+
         $min = (int) AffiliateSettings::get('profit_share_min_amount');
         $levels = Level::where('active', true)->where('threshold_amount', '>=', $min)->orderBy('threshold_amount')->get()->values();
 

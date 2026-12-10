@@ -67,7 +67,7 @@ class AffiliateConfigTest extends TestCase
         $latest = CommissionRate::versions()->first();
         $rates = [];
         foreach (Level::earning() as $level) {
-            foreach (['F1', 'F2'] as $tier) {
+            foreach (['F1'] as $tier) {
                 $rates[$level->id][$tier] = $changes[$level->name][$tier] ?? Percent::format($latest['rates'][$level->id][$tier] ?? 0);
             }
         }
@@ -82,14 +82,15 @@ class AffiliateConfigTest extends TestCase
         $this->assertSame(
             ['Chưa kích hoạt', 'Nhân viên', 'Cộng tác viên', 'Đại lý', 'VP tỉnh cấp 1', 'VP tỉnh cấp 2'],
             Level::ordered()->pluck('name')->all());
-        $this->assertSame([0, 1, 3_000_000, 15_000_000, 150_000_000, 300_000_000], Level::ordered()->pluck('threshold_amount')->all());
+        // Mốc theo chính sách 10/12/2026: 1tr / 3tr / 15tr / 100tr
+        $this->assertSame([0, 1, 1_000_000, 3_000_000, 15_000_000, 100_000_000], Level::ordered()->pluck('threshold_amount')->all());
         $this->assertSame(['VP tỉnh cấp 1', 'VP tỉnh cấp 2'], Level::where('is_vp', true)->ordered()->pluck('name')->all());
 
-        // F1: CTV 10%, Đại lý 20%; cấp gốc không có tỉ lệ
+        // Chỉ F1: CTV 10%, Đại lý 15%, hai cấp VP 20% / 25%; không còn F2; cấp gốc không có tỉ lệ
         $now = now();
-        $this->assertSame('10.00', CommissionRate::rateFor($this->level('Cộng tác viên')->id, 'F1', $now));
-        $this->assertSame('20.00', CommissionRate::rateFor($this->level('Đại lý')->id, 'F1', $now));
-        $this->assertSame('0.00', CommissionRate::rateFor($this->level('Đại lý')->id, 'F2', $now));
+        $this->assertSame(['0.00', '10.00', '15.00', '20.00', '25.00'],
+            Level::earning()->map(fn (Level $l) => CommissionRate::rateFor($l->id, 'F1', $now))->all());
+        $this->assertNull(CommissionRate::rateFor($this->level('Đại lý')->id, 'F2', $now));
         $this->assertNull(CommissionRate::rateFor($this->level('Chưa kích hoạt')->id, 'F1', $now));
 
         $this->assertSame([[10_000_000, 100_000_000, '3.00', 5], [1_000_000_000, null, '9.00', 5]],
@@ -104,7 +105,7 @@ class AffiliateConfigTest extends TestCase
 
         $this->level('Đại lý')->update(['threshold_amount' => 20_000_000]);
         $this->seed(AffiliateConfigSeeder::class);
-        $this->assertSame([6, 10, 4], [Level::count(), CommissionRate::count(), KpiTier::count()]);
+        $this->assertSame([6, 5, 4], [Level::count(), CommissionRate::count(), KpiTier::count()]); // chỉ F1: 5 cấp hưởng × 1 tầng
         $this->assertSame(20_000_000, $this->level('Đại lý')->threshold_amount);
     }
 
@@ -143,14 +144,14 @@ class AffiliateConfigTest extends TestCase
     {
         $root = $this->root();
         $form = $this->levelForm(
-            ['Đại lý' => ['threshold_amount' => '16.000.000'], 'VP tỉnh cấp 2' => ['name' => 'VP vùng', 'active' => null]],
+            ['Đại lý' => ['threshold_amount' => '4.000.000'], 'VP tỉnh cấp 2' => ['name' => 'VP vùng', 'active' => null]],
             [['name' => 'Tổng đại lý', 'sort_order' => '7', 'threshold_amount' => '500.000.000', 'is_vp' => '1', 'active' => '1']],
         );
 
         $this->actingAs($root)->put('/backend/affiliate/levels', $form)
             ->assertRedirect(route('backend.affiliate.levels.index'))->assertSessionHas('success', 'Đã lưu cấp bậc.');
 
-        $this->assertSame(16_000_000, $this->level('Đại lý')->threshold_amount);
+        $this->assertSame(4_000_000, $this->level('Đại lý')->threshold_amount);
         $this->assertFalse($this->level('VP vùng')->active);
         $this->assertSame([500_000_000, true, 7], [$this->level('Tổng đại lý')->threshold_amount, $this->level('Tổng đại lý')->is_vp, $this->level('Tổng đại lý')->sort_order]);
         $this->assertSame(7, Level::count());
@@ -165,8 +166,8 @@ class AffiliateConfigTest extends TestCase
         $before = Level::ordered()->pluck('threshold_amount', 'name')->all();
 
         // Mốc cấp sau ≤ cấp trước → lỗi đúng dòng
-        $this->actingAs($root)->put('/backend/affiliate/levels', $this->levelForm(['Đại lý' => ['threshold_amount' => '3.000.000']]))
-            ->assertSessionHasErrors(['levels.3.threshold_amount' => 'Mốc phải lớn hơn mốc của cấp trước “Cộng tác viên” (3.000.000 đ).']);
+        $this->actingAs($root)->put('/backend/affiliate/levels', $this->levelForm(['Đại lý' => ['threshold_amount' => '1.000.000']]))
+            ->assertSessionHasErrors(['levels.3.threshold_amount' => 'Mốc phải lớn hơn mốc của cấp trước “Cộng tác viên” (1.000.000 đ).']);
         // Đổi thứ tự làm mốc không còn tăng dần
         $this->actingAs($root)->put('/backend/affiliate/levels', $this->levelForm(['Đại lý' => ['sort_order' => '1'], 'Nhân viên' => ['sort_order' => '6']]))
             ->assertSessionHasErrors('levels.1.threshold_amount');
@@ -191,7 +192,7 @@ class AffiliateConfigTest extends TestCase
 
         // Đổi chỗ hai cấp kèm đổi mốc cho hợp lệ: lưu được (thứ tự không vướng ràng buộc duy nhất giữa chừng)
         $this->actingAs($root)->put('/backend/affiliate/levels', $this->levelForm([
-            'Đại lý' => ['sort_order' => '4', 'threshold_amount' => '150.000.000'], 'VP tỉnh cấp 1' => ['sort_order' => '3', 'threshold_amount' => '15.000.000'],
+            'Đại lý' => ['sort_order' => '4', 'threshold_amount' => '20.000.000'], 'VP tỉnh cấp 1' => ['sort_order' => '3', 'threshold_amount' => '5.000.000'],
         ]))->assertSessionHasNoErrors();
         $this->assertSame(['Cộng tác viên', 'VP tỉnh cấp 1', 'Đại lý'], Level::ordered()->pluck('name')->slice(2, 3)->values()->all());
     }
@@ -213,7 +214,7 @@ class AffiliateConfigTest extends TestCase
     {
         $root = $this->root();
         $html = $this->actingAs($root)->from('/backend/affiliate/levels')->followingRedirects()
-            ->put('/backend/affiliate/levels', $this->levelForm(['Đại lý' => ['threshold_amount' => '2.000.000']], [['name' => 'Mới', 'sort_order' => '9', 'threshold_amount' => '900.000.000', 'active' => '1']]))
+            ->put('/backend/affiliate/levels', $this->levelForm(['Cộng tác viên' => ['threshold_amount' => '3.000.000'], 'Đại lý' => ['threshold_amount' => '2.000.000']], [['name' => 'Mới', 'sort_order' => '9', 'threshold_amount' => '900.000.000', 'active' => '1']]))
             ->assertOk()->getContent();
 
         $this->assertStringContainsString('value="2.000.000"', $html);
@@ -234,20 +235,20 @@ class AffiliateConfigTest extends TestCase
         $old = CommissionRate::versions()->first()['effective_from'];
 
         Carbon::setTestNow($day);
-        $this->actingAs($root)->post('/backend/affiliate/commission', $this->rateForm(['Đại lý' => ['F1' => '22,5', 'F2' => '5']]))
+        $this->actingAs($root)->post('/backend/affiliate/commission', $this->rateForm(['Đại lý' => ['F1' => '22,5']]))
             ->assertRedirect(route('backend.affiliate.commission.index'))->assertSessionHas('success', 'Đã lưu phiên bản tỉ lệ mới, áp dụng ngay.');
 
         $this->assertCount(2, CommissionRate::versions());
         $this->assertSame('22.50', CommissionRate::rateFor($agent->id, 'F1', now()));
-        $this->assertSame('5.00', CommissionRate::rateFor($agent->id, 'F2', now()));
+        $this->assertNull(CommissionRate::rateFor($agent->id, 'F2', now())); // không còn F2
         // Đơn thanh toán trước giờ hiệu lực vẫn dùng tỉ lệ cũ
-        $this->assertSame('20.00', CommissionRate::rateFor($agent->id, 'F1', $old->copy()->addHour()));
+        $this->assertSame('15.00', CommissionRate::rateFor($agent->id, 'F1', $old->copy()->addHour()));
         $this->assertSame($root->id, CommissionRate::where('rate_percent', '22.50')->value('created_by'));
 
         // Một dòng nhật ký cho cả phiên bản, có trước / sau
         $log = AuditLog::where('auditable_type', CommissionRate::class)->sole();
-        $this->assertSame(['20%', '0%'], array_values($log->changes['old']['Đại lý']));
-        $this->assertSame(['22,5%', '5%'], array_values($log->changes['new']['Đại lý']));
+        $this->assertSame(['15%'], array_values($log->changes['old']['Đại lý']));
+        $this->assertSame(['22,5%'], array_values($log->changes['new']['Đại lý']));
 
         // Phiên bản tương lai: chưa áp dụng tới giờ đó
         $this->actingAs($root)->post('/backend/affiliate/commission', $this->rateForm(['Đại lý' => ['F1' => '25']], $future->format('Y-m-d\\TH:i')))
@@ -282,13 +283,13 @@ class AffiliateConfigTest extends TestCase
         // Không đổi gì so với phiên bản mới nhất
         $this->actingAs($root)->post('/backend/affiliate/commission', $this->rateForm())->assertSessionHasErrors('rates');
 
-        // F1 + F2 vượt ngưỡng (mặc định 30%): phải xác nhận
-        $over = $this->rateForm(['Đại lý' => ['F1' => '25', 'F2' => '10']]);
+        // Tỉ lệ vượt ngưỡng (mặc định 30%): phải xác nhận
+        $over = $this->rateForm(['Đại lý' => ['F1' => '35']]);
         $this->actingAs($root)->post('/backend/affiliate/commission', $over)
-            ->assertSessionHasErrors(['confirm_over' => 'F1 + F2 vượt ngưỡng 30% ở: Đại lý (35%). Tích xác nhận để lưu.']);
+            ->assertSessionHasErrors(['confirm_over' => 'Tỉ lệ hoa hồng vượt ngưỡng 30% ở: Đại lý (35%). Tích xác nhận để lưu.']);
         $this->assertSame($count, CommissionRate::count());
         $this->actingAs($root)->post('/backend/affiliate/commission', [...$over, 'confirm_over' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame('25.00', CommissionRate::rateFor($agent->id, 'F1', now()));
+        $this->assertSame('35.00', CommissionRate::rateFor($agent->id, 'F1', now()));
 
         // Trùng đúng giờ hiệu lực của phiên bản đã có
         $this->actingAs($root)->post('/backend/affiliate/commission', [...$this->rateForm(['Đại lý' => ['F1' => '24']]), 'confirm_over' => '1'])

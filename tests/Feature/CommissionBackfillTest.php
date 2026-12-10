@@ -8,6 +8,7 @@ use App\Models\CommissionRate;
 use App\Models\Level;
 use App\Models\Member;
 use App\Models\Order;
+use App\Models\Setting;
 use App\Models\WalletTransaction;
 use Database\Seeders\AffiliateConfigSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,8 @@ use Tests\TestCase;
 /**
  * Lệnh commissions:backfill — tính bù hoa hồng cho đơn đã thanh toán từ trước khi có engine hoa hồng (dữ liệu live).
  * Mặc định chỉ xem trước; --apply mới ghi. Cấp / kích hoạt của người hưởng lấy tại lúc đơn được thanh toán. Chỉ thêm dòng
- * vào sổ hoa hồng + ví, không xóa hay sửa đơn / thành viên. Ma trận: Nhân viên 0 / 0 · Cộng tác viên 10 / 7 · Đại lý 20 / 7.
+ * vào sổ hoa hồng + ví, không xóa hay sửa đơn / thành viên. Chỉ hoa hồng F1 (từ 10/12/2026): Nhân viên 0% · Cộng tác viên
+ * 10% · Đại lý 20%, với bộ mốc cũ 3tr / 15tr / 150tr / 300tr (test cơ chế).
  */
 class CommissionBackfillTest extends TestCase
 {
@@ -29,14 +31,13 @@ class CommissionBackfillTest extends TestCase
     {
         parent::setUp();
         $this->seed(AffiliateConfigSeeder::class);
+        $this->setUpperLevelThresholds(self::PRE_2026_12_THRESHOLDS);
         // Chia ví 70 / 20 / 10 có test riêng (WalletSplitTest); ở đây để 100% hoa hồng vào ví rút tiền cho dễ đối chiếu
-        \App\Models\Setting::put('aff_pit_percent', '0.00');
-        \App\Models\Setting::put('aff_reconsume_percent', '0.00');
+        Setting::put('aff_pit_percent', '0.00');
+        Setting::put('aff_reconsume_percent', '0.00');
         // Phiên bản tỉ lệ có hiệu lực từ 60 ngày trước (trước mọi đơn cũ); bản mặc định của seeder có hiệu lực từ "bây giờ"
-        foreach (['Nhân viên' => [0, 0], 'Cộng tác viên' => [10, 7], 'Đại lý' => [20, 7]] as $name => [$f1, $f2]) {
-            $levelId = Level::where('name', $name)->value('id');
-            CommissionRate::create(['level_id' => $levelId, 'tier' => 'F1', 'rate_percent' => $f1, 'effective_from' => now()->subDays(60)]);
-            CommissionRate::create(['level_id' => $levelId, 'tier' => 'F2', 'rate_percent' => $f2, 'effective_from' => now()->subDays(60)]);
+        foreach (['Nhân viên' => 0, 'Cộng tác viên' => 10, 'Đại lý' => 20] as $name => $f1) {
+            CommissionRate::create(['level_id' => Level::where('name', $name)->value('id'), 'tier' => 'F1', 'rate_percent' => $f1, 'effective_from' => now()->subDays(60)]);
         }
     }
 
@@ -63,9 +64,9 @@ class CommissionBackfillTest extends TestCase
     /**
      * A ← B ← C, năm đơn cũ theo thời gian:
      *   20 ngày trước  A tự mua 16.500.000            → A lên Đại lý từ đây
-     *   15 ngày trước  C mua 1.100.000                → F1 = B (lúc đó chưa kích hoạt), F2 = A (Đại lý)
+     *   15 ngày trước  C mua 1.100.000                → F1 = B (lúc đó chưa kích hoạt) — A không nhận (không còn F2)
      *   10 ngày trước  B tự mua 5.500.000             → F1 = A; B lên Cộng tác viên từ đây
-     *    5 ngày trước  C mua 2.200.000                → F1 = B (lúc đó Cộng tác viên), F2 = A
+     *    5 ngày trước  C mua 2.200.000                → F1 = B (lúc đó Cộng tác viên)
      *    2 ngày trước  B tự mua 11.000.000            → F1 = A; B lên Đại lý (cấp HIỆN TẠI của B)
      */
     private function oldData(): array
@@ -108,32 +109,32 @@ class CommissionBackfillTest extends TestCase
 
         // Xem trước (mặc định): in bảng, không ghi gì
         $this->artisan('commissions:backfill')
-            ->expectsOutputToContain('XEM TRƯỚC — chưa ghi gì. 5 đơn, tổng 3.563.450 đ.')
+            ->expectsOutputToContain('XEM TRƯỚC — chưa ghi gì. 5 đơn, tổng 3.344.000 đ.')
             ->assertSuccessful();
         $this->assertSame([0, 0, 0], [Commission::count(), WalletTransaction::count(), Order::whereNotNull('commissioned_at')->count()]);
 
         // Ghi thật
         $this->artisan('commissions:backfill --apply')
-            ->expectsOutputToContain('Đã tính bù hoa hồng cho 5 đơn, tổng 3.563.450 đ.')
+            ->expectsOutputToContain('Đã tính bù hoa hồng cho 5 đơn, tổng 3.344.000 đ.')
             ->assertSuccessful();
 
         // C mua lúc B chưa kích hoạt → B không nhận (dù hiện tại B là Đại lý); A nhận F2 7%
         $this->assertSame([$b->id, 'Chưa kích hoạt', '0.00', 1_045_000, 0, 'skipped'], $this->line($orders['c1'], 'F1'));
         $this->assertSame('Người hưởng chưa kích hoạt tài khoản lúc đơn được thanh toán', Commission::where('order_id', $orders['c1']->id)->where('tier', 'F1')->value('skip_reason'));
-        $this->assertSame([$a->id, 'Đại lý', '7.00', 1_045_000, 73_150, 'credited'], $this->line($orders['c1'], 'F2'));
+        $this->assertNull($this->line($orders['c1'], 'F2'));
         // B tự mua: A nhận F1 20%
         $this->assertSame([$a->id, 'Đại lý', '20.00', 5_225_000, 1_045_000, 'credited'], $this->line($orders['b1'], 'F1'));
         // C mua lúc B là Cộng tác viên → 10% (không phải 20% của cấp Đại lý hiện tại)
         $this->assertSame([$b->id, 'Cộng tác viên', '10.00', 2_090_000, 209_000, 'credited'], $this->line($orders['c2'], 'F1'));
-        $this->assertSame([$a->id, 'Đại lý', '7.00', 2_090_000, 146_300, 'credited'], $this->line($orders['c2'], 'F2'));
+        $this->assertNull($this->line($orders['c2'], 'F2'));
         $this->assertSame([$a->id, 'Đại lý', '20.00', 10_450_000, 2_090_000, 'credited'], $this->line($orders['b2'], 'F1'));
         // A tự mua, không có tuyến trên: không có dòng nào nhưng đơn vẫn được đánh dấu đã tính
         $this->assertSame(0, Commission::where('order_id', $orders['a1']->id)->count());
         $this->assertNotNull($orders['a1']->fresh()->commissioned_at);
 
         // Ví + ngày ghi = ngày thanh toán của đơn
-        $this->assertSame([73_150 + 1_045_000 + 146_300 + 2_090_000, 209_000, 0], [$a->walletBalance(), $b->walletBalance(), $c->walletBalance()]);
-        $this->assertSame(3_354_450, WalletTransaction::where('member_id', $a->id)->latest('id')->value('balance_after'));
+        $this->assertSame([1_045_000 + 2_090_000, 209_000, 0], [$a->walletBalance(), $b->walletBalance(), $c->walletBalance()]);
+        $this->assertSame(3_135_000, WalletTransaction::where('member_id', $a->id)->latest('id')->value('balance_after'));
         $line = Commission::where('order_id', $orders['c2']->id)->where('tier', 'F1')->first();
         $this->assertTrue($line->created_at->equalTo($orders['c2']->paid_at));
         $this->assertTrue($line->walletTransaction->created_at->equalTo($orders['c2']->paid_at));
@@ -143,12 +144,12 @@ class CommissionBackfillTest extends TestCase
         $this->assertSame([null, null], [$orders['unpaid']->fresh()->commissioned_at, $orders['cancelled']->fresh()->commissioned_at]);
         $this->assertSame(0, Commission::whereIn('order_id', [$orders['unpaid']->id, $orders['cancelled']->id])->count());
         // Mỗi đơn có một dòng nhật ký
-        $this->assertSame("Tính bù hoa hồng đơn {$orders['c2']->code}: F1 Lê Thị Bình +209.000 đ, F2 Trần Văn Gốc +146.300 đ",
+        $this->assertSame("Tính bù hoa hồng đơn {$orders['c2']->code}: F1 Lê Thị Bình +209.000 đ",
             AuditLog::where('auditable_type', Order::class)->where('auditable_id', $orders['c2']->id)->latest('id')->value('description'));
 
         // Chạy lại: không còn gì để tính, không cộng đôi
         $this->artisan('commissions:backfill --apply')->expectsOutputToContain('Không có đơn đã thanh toán nào chưa tính hoa hồng.')->assertSuccessful();
-        $this->assertSame([6, 5, 3_354_450], [Commission::count(), WalletTransaction::count(), $a->walletBalance()]);
+        $this->assertSame([4, 3, 3_135_000], [Commission::count(), WalletTransaction::count(), $a->walletBalance()]);
     }
 
     public function test_manual_activation_date_and_locked_beneficiary_are_respected(): void
@@ -163,7 +164,7 @@ class CommissionBackfillTest extends TestCase
         $middle = $this->oldPaidOrder($buyer, 1_100_000, 6);        // A đã kích hoạt, cấp Nhân viên 0%
         $own = $this->oldPaidOrder($a, 3_300_000, 4);
         $late = $this->oldPaidOrder($buyer, 1_100_000, 1);          // A là Cộng tác viên 10%
-        $viaLocked = $this->oldPaidOrder($deep, 1_100_000, 1);      // F1 đang bị khóa; F2 = A 7%
+        $viaLocked = $this->oldPaidOrder($deep, 1_100_000, 1);      // F1 đang bị khóa; A (cách hai tầng) không nhận
         $this->artisan('levels:count-paid-orders')->assertSuccessful();
         $this->artisan('commissions:backfill --apply')->assertSuccessful();
 
@@ -172,8 +173,8 @@ class CommissionBackfillTest extends TestCase
         $this->assertSame('Cấp Nhân viên chưa có hoa hồng F1 (tỉ lệ 0%)', $reason($middle, 'F1'));
         $this->assertSame([$a->id, 'Cộng tác viên', '10.00', 1_045_000, 104_500, 'credited'], $this->line($late, 'F1'));
         $this->assertSame('Tài khoản người hưởng đang bị khóa', $reason($viaLocked, 'F1'));
-        $this->assertSame([$a->id, 'Cộng tác viên', '7.00', 1_045_000, 73_150, 'credited'], $this->line($viaLocked, 'F2'));
-        $this->assertSame([104_500 + 73_150, 0], [$a->walletBalance(), $locked->walletBalance()]);
+        $this->assertNull($this->line($viaLocked, 'F2'));
+        $this->assertSame([104_500, 0], [$a->walletBalance(), $locked->walletBalance()]);
     }
 
     public function test_orders_already_commissioned_by_the_live_flow_are_left_alone(): void

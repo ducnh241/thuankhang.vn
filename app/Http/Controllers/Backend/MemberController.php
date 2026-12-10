@@ -137,15 +137,16 @@ class MemberController extends Controller
     }
 
     /**
-     * Sổ hoa hồng của một thành viên (nút "Xem sổ hoa hồng" ở trang chi tiết) để đối chiếu: mọi dòng F1 / F2 mà thành viên
-     * là người hưởng — đơn, người mua, cấp + tỉ lệ lúc tính, tiền hàng → cơ sở → hoa hồng, số dư ví sau bút
-     * toán; cả dòng không được nhận kèm lý do. Lọc ?tier=F1|F2, ?status=credited|skipped. Quyền: member hoặc commission.
+     * Sổ hoa hồng của một thành viên (nút "Xem sổ hoa hồng" ở trang chi tiết) để đối chiếu: mọi dòng hoa hồng giới thiệu
+     * (F1) mà thành viên là người hưởng — đơn, người mua, cấp + tỉ lệ lúc tính, tiền hàng → cơ sở → hoa hồng → chia ví; cả
+     * dòng không được nhận kèm lý do. Lọc ?status=credited|skipped; ?view=superseded = các dòng cũ đã được tính lại theo
+     * chính sách mới (có cả F2 trước 10/12/2026). Quyền: member hoặc commission.
      */
     public function commissions(Request $request, Member $member): View
     {
         abort_unless($request->user()->canAny(['member', 'commission']), 403);
-        $filter = ['tier' => $this->queryString($request, 'tier'), 'status' => $this->queryString($request, 'status')];
-        $filter['tier'] = array_key_exists($filter['tier'], Commission::TIERS) ? $filter['tier'] : '';
+        $filter = ['view' => $this->queryString($request, 'view'), 'status' => $this->queryString($request, 'status')];
+        $filter['view'] = $filter['view'] === 'superseded' ? 'superseded' : '';
         $filter['status'] = array_key_exists($filter['status'], Commission::STATUSES) ? $filter['status'] : '';
 
         return view('backend.members.commissions', [
@@ -153,8 +154,9 @@ class MemberController extends Controller
             'filter' => $filter,
             'wallet' => $member->walletSummary(),
             'feePercent' => AffiliateSettings::get('business_fee_percent'),
+            'supersededCount' => $member->commissions()->withSuperseded()->whereNotNull('superseded_at')->count(),
             'lines' => $member->commissions()->with(['order:id,code', 'buyer:id,full_name', 'walletTransaction:id,commission_id,balance_after'])
-                ->when($filter['tier'] !== '', fn (Builder $query) => $query->where('tier', $filter['tier']))
+                ->when($filter['view'] === 'superseded', fn (Builder $query) => $query->withSuperseded()->whereNotNull('superseded_at'))
                 ->when($filter['status'] !== '', fn (Builder $query) => $query->where('status', $filter['status']))
                 ->paginate(50)->withQueryString(),
         ]);

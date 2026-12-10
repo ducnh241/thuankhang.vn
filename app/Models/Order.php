@@ -169,7 +169,7 @@ class Order extends Model
         return in_array($this->displayStatus(), [self::STATUS_NEW, self::STATUS_AWAITING, self::STATUS_PAID], true);
     }
 
-    /** Các dòng hoa hồng F1 / F2 của đơn (ghi lúc xác nhận thanh toán). */
+    /** Dòng hoa hồng giới thiệu (F1) còn hiệu lực của đơn (ghi lúc xác nhận thanh toán / tính lại). */
     public function commissions(): HasMany
     {
         return $this->hasMany(Commission::class)->orderBy('tier');

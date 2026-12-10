@@ -107,7 +107,7 @@
           <li><a href="#len-cap">2.2 Lên cấp</a></li>
         </ol>
       </li>
-      <li><a href="#hoa-hong">3. Hoa hồng F1 / F2</a>
+      <li><a href="#hoa-hong">3. Hoa hồng giới thiệu (F1)</a>
         <ol>
           <li><a href="#cong-thuc">3.1 Công thức</a></li>
           <li><a href="#ty-le">3.2 Bảng tỉ lệ</a></li>
@@ -139,7 +139,7 @@
       <h2>1. Tổng quan &amp; thuật ngữ</h2>
       <p>Mỗi thành viên có <strong>một người giới thiệu cố định</strong> (gắn lúc đăng ký qua mã / link giới thiệu, không tự đổi được). Khi một đơn hàng được <strong>thanh toán</strong>, hệ thống làm 3 việc trong cùng một lần xử lý:</p>
       <ol class="steps">
-        <li>Trả <strong>hoa hồng F1</strong> cho người giới thiệu trực tiếp của người mua và <strong>hoa hồng F2</strong> cho người giới thiệu của F1.</li>
+        <li>Trả <strong>hoa hồng giới thiệu (F1)</strong> cho người giới thiệu trực tiếp của người mua. Từ 10/12/2026 <strong>không còn hoa hồng F2</strong> (tầng thứ hai).</li>
         <li>Chia mỗi khoản hoa hồng vào <strong>ví rút tiền</strong>, <strong>ví tái tiêu dùng</strong> và khấu trừ <strong>thuế TNCN</strong>.</li>
         <li>Cộng tiền hàng vào <strong>doanh số cá nhân cộng dồn</strong> của người mua, kích hoạt tài khoản (nếu là đơn đầu) và xét <strong>lên cấp</strong>.</li>
       </ol>
@@ -147,7 +147,7 @@
         <tr><th>Thuật ngữ</th><th>Nghĩa</th></tr>
         <tr><td>Người mua</td><td>Thành viên đặt đơn. Không nhận hoa hồng từ đơn của chính mình.</td></tr>
         <tr><td>F1 (của một đơn)</td><td>Người giới thiệu trực tiếp của người mua.</td></tr>
-        <tr><td>F2 (của một đơn)</td><td>Người giới thiệu của F1 (tầng thứ hai). Không có tầng F3.</td></tr>
+        <tr><td>F2 (đã bỏ)</td><td>Người giới thiệu của F1. Trước 10/12/2026 được hoa hồng tầng hai; nay không nhận hoa hồng từ đơn này. Cây giới thiệu vẫn hiện F2 để theo dõi mạng lưới.</td></tr>
         <tr><td>Tiền hàng</td><td>Tổng giá bán các sản phẩm trong đơn (giá đã gồm thuế, <strong>không</strong> tính phí giao hàng).</td></tr>
         <tr><td>Đơn đã thanh toán</td><td>Đơn chuyển khoản được kế toán xác nhận, hoặc đơn trả bằng ví tái tiêu dùng (thanh toán ngay).</td></tr>
         <tr><td>Doanh số cộng dồn</td><td>Tổng tiền hàng của mọi đơn <em>tự mua</em> đã thanh toán của thành viên, từ trước tới nay. Dùng để xét cấp.</td></tr>
@@ -164,12 +164,12 @@
         <tr><th>Thứ tự</th><th>Tên cấp (cấu hình hiện tại)</th><th class="num">Mốc doanh số cộng dồn</th><th>Ghi chú</th></tr>
         <tr><td>0</td><td>Chưa kích hoạt</td><td class="num">0 đ</td><td>Mới đăng ký, chưa có đơn nào được thanh toán. Không nhận hoa hồng.</td></tr>
         <tr><td>1</td><td>Khách hàng</td><td class="num">1 đ</td><td>Có đơn đầu tiên được thanh toán là đạt.</td></tr>
-        <tr><td>2</td><td>Cộng tác viên</td><td class="num">3.000.000 đ</td><td></td></tr>
-        <tr><td>3</td><td>Đại lý</td><td class="num">15.000.000 đ</td><td></td></tr>
-        <tr><td>4</td><td>Đại lý cấp 1</td><td class="num">150.000.000 đ</td><td>Cấp VP tỉnh</td></tr>
-        <tr><td>5</td><td>Nhà phân phối</td><td class="num">300.000.000 đ</td><td>Cấp VP tỉnh</td></tr>
+        <tr><td>2</td><td>Cộng tác viên</td><td class="num">1.000.000 đ</td><td>Trước 10/12/2026: 3.000.000 đ</td></tr>
+        <tr><td>3</td><td>Đại lý</td><td class="num">3.000.000 đ</td><td>Trước 10/12/2026: 15.000.000 đ</td></tr>
+        <tr><td>4</td><td>Đại lý cấp 1</td><td class="num">15.000.000 đ</td><td>Cấp VP tỉnh. Trước 10/12/2026: 150.000.000 đ</td></tr>
+        <tr><td>5</td><td>Nhà phân phối</td><td class="num">100.000.000 đ</td><td>Cấp VP tỉnh. Trước 10/12/2026: 300.000.000 đ</td></tr>
       </table></div>
-      <div class="note"><strong>Kiểm tra lại tên và mốc cấp trên website thật</strong>Bảng trên lấy từ cấu hình ngày 21/11/2026. Tên cấp đổi tự do được; hệ thống xét cấp theo <em>mốc tiền</em>, không theo tên. Xem cấu hình đang dùng ở <strong>Affiliate → Configuration → Levels</strong>.</div>
+      <div class="note"><strong>Kiểm tra lại tên và mốc cấp trên website thật</strong>Bảng trên theo chính sách ngày 10/12/2026; khi đổi mốc, mọi thành viên được xét lại cấp theo tiền đã mua (chỉ lên, không ai bị hạ). Tên cấp đổi tự do được; hệ thống xét cấp theo <em>mốc tiền</em>, không theo tên. Xem cấu hình đang dùng ở <strong>Affiliate → Configuration → Levels</strong>.</div>
 
       <h3 id="kich-hoat">2.1 Kích hoạt tài khoản</h3>
       <ul>
@@ -192,27 +192,26 @@
         <li>Mỗi đơn chỉ được cộng doanh số một lần.</li>
       </ul>
       <div class="calc">
-        <div><span>Ví dụ: doanh số cộng dồn đang có</span><span>2.000.000 đ (Khách hàng)</span></div>
-        <div><span>Đơn mới được thanh toán, tiền hàng</span><span>+ 1.500.000 đ</span></div>
-        <div class="total"><span>Doanh số cộng dồn mới → đạt mốc 3.000.000 đ</span><span>3.500.000 đ → Cộng tác viên</span></div>
+        <div><span>Ví dụ: doanh số cộng dồn đang có</span><span>800.000 đ (Khách hàng)</span></div>
+        <div><span>Đơn mới được thanh toán, tiền hàng</span><span>+ 2.500.000 đ</span></div>
+        <div class="total"><span>Doanh số cộng dồn mới → đạt mốc 3.000.000 đ</span><span>3.300.000 đ → Đại lý (nhảy qua Cộng tác viên)</span></div>
       </div>
     </section>
 
     <!-- 3 -->
     <section id="hoa-hong">
-      <h2>3. Hoa hồng F1 / F2</h2>
+      <h2>3. Hoa hồng giới thiệu (F1)</h2>
       <p>Hoa hồng được tính và cộng ví <strong>ngay lúc đơn được thanh toán</strong>:</p>
       <ul>
         <li>Đơn chuyển khoản: lúc kế toán bấm <em>Xác nhận đã thanh toán</em>.</li>
         <li>Đơn trả bằng ví tái tiêu dùng: ngay lúc thành viên bấm <em>Thanh toán</em>.</li>
       </ul>
-      <p>Áp dụng cho <strong>mọi đơn</strong>, kể cả mua lại nhiều lần. Người mua không nhận hoa hồng của chính mình nhưng tuyến trên vẫn nhận.</p>
+      <p>Áp dụng cho <strong>mọi đơn</strong>, kể cả mua lại nhiều lần. Người mua không nhận hoa hồng của chính mình; <strong>chỉ người giới thiệu trực tiếp</strong> (F1) nhận, người phía trên F1 không nhận.</p>
 
       <h3 id="cong-thuc">3.1 Công thức</h3>
       <div class="calc">
         <div><span>Cơ sở hoa hồng</span><span>= Tiền hàng × (1 − 5% phí doanh nghiệp)</span></div>
-        <div><span>Hoa hồng F1</span><span>= Cơ sở × tỉ lệ F1 theo <strong>cấp của F1</strong></span></div>
-        <div><span>Hoa hồng F2</span><span>= Cơ sở × tỉ lệ F2 theo <strong>cấp của F2</strong></span></div>
+        <div><span>Hoa hồng F1</span><span>= Cơ sở × tỉ lệ theo <strong>cấp của F1</strong></span></div>
       </div>
       <ul>
         <li><strong>Tiền hàng</strong> = giá bán đã gồm thuế, <strong>không tách VAT</strong>, <strong>không tính phí giao hàng</strong>.</li>
@@ -228,17 +227,18 @@
       </div>
       <p>Tỉ lệ thuế TNCN và phần tái tiêu dùng chỉnh ở <strong>Affiliate → Configuration → Parameters</strong>; đổi chỉ áp dụng cho hoa hồng tính sau đó.</p>
 
-      <h3 id="ty-le">3.2 Bảng tỉ lệ (phiên bản hiệu lực từ 06/11/2026)</h3>
+      <h3 id="ty-le">3.2 Bảng tỉ lệ (phiên bản hiệu lực từ 10/12/2026)</h3>
       <div class="table-wrap"><table>
-        <tr><th>Cấp của người hưởng</th><th class="num">Tỉ lệ F1</th><th class="num">Tỉ lệ F2</th></tr>
-        <tr><td>Chưa kích hoạt</td><td class="num">—</td><td class="num">—</td></tr>
-        <tr><td>Khách hàng</td><td class="num">0%</td><td class="num">0%</td></tr>
-        <tr><td>Cộng tác viên</td><td class="num">10%</td><td class="num">7%</td></tr>
-        <tr><td>Đại lý</td><td class="num">20%</td><td class="num">7%</td></tr>
-        <tr><td>Đại lý cấp 1</td><td class="num">20%</td><td class="num">7%</td></tr>
-        <tr><td>Nhà phân phối</td><td class="num">20%</td><td class="num">7%</td></tr>
+        <tr><th>Cấp của người hưởng</th><th class="num">Mốc cấp</th><th class="num">Tỉ lệ F1</th><th class="num">Trước 10/12/2026 (F1 / F2)</th></tr>
+        <tr><td>Chưa kích hoạt</td><td class="num">0 đ</td><td class="num">—</td><td class="num">— / —</td></tr>
+        <tr><td>Khách hàng</td><td class="num">đơn đầu</td><td class="num">0%</td><td class="num">0% / 0%</td></tr>
+        <tr><td>Cộng tác viên</td><td class="num">1.000.000 đ</td><td class="num">10%</td><td class="num">10% / 7%</td></tr>
+        <tr><td>Đại lý</td><td class="num">3.000.000 đ</td><td class="num">15%</td><td class="num">20% / 7%</td></tr>
+        <tr><td>Đại lý cấp 1</td><td class="num">15.000.000 đ</td><td class="num">20%</td><td class="num">20% / 7%</td></tr>
+        <tr><td>Nhà phân phối</td><td class="num">100.000.000 đ</td><td class="num">25%</td><td class="num">20% / 7%</td></tr>
       </table></div>
       <p>Bảng đang dùng và các phiên bản cũ: <strong>Affiliate → Configuration → Commission rates</strong>.</p>
+      <div class="info"><strong>Đơn cũ đã được tính lại theo bảng mới</strong>Khi áp dụng chính sách 10/12/2026, công ty tính lại hoa hồng của mọi đơn đã thanh toán trước đó theo bảng trên (cấp của người hưởng lúc đơn được thanh toán, xét theo mốc mới). Hoa hồng F2 cũ bị thu hồi, phần F1 chênh lệch được cộng / trừ. Ví nhận các dòng <em>Điều chỉnh hoa hồng (tính lại)</em>; nếu tiền đã tiêu / chuyển / rút thì ví có thể âm. Trong quản trị, dòng cũ vẫn giữ để đối chiếu: sổ hoa hồng thành viên có bộ lọc <strong>Đã tính lại</strong>, trang đơn hàng ghi "Đã tính lại theo chính sách mới… Trước đó: …".</div>
 
       <h3 id="khong-nhan">3.3 Khi nào người hưởng không nhận hoa hồng</h3>
       <p>Hệ thống vẫn ghi một dòng trong sổ hoa hồng với trạng thái <span class="tag n">Không được nhận</span> kèm lý do, nhưng <strong>không cộng ví và không tính bù về sau</strong>:</p>
@@ -246,10 +246,10 @@
         <tr><th>Lý do hiện trong sổ</th><th>Giải thích</th></tr>
         <tr><td>Tài khoản người hưởng đang bị khóa</td><td>Tài khoản bị khóa tại lúc đơn được thanh toán.</td></tr>
         <tr><td>Người hưởng chưa kích hoạt tài khoản</td><td>Người hưởng chưa từng có đơn tự mua được thanh toán (và chưa được kích hoạt tay).</td></tr>
-        <tr><td>Cấp … chưa có hoa hồng F1/F2 (tỉ lệ 0%)</td><td>Cấp của người hưởng có tỉ lệ 0% (ví dụ cấp Khách hàng).</td></tr>
+        <tr><td>Cấp … chưa có hoa hồng F1 (tỉ lệ 0%)</td><td>Cấp của người hưởng có tỉ lệ 0% (ví dụ cấp Khách hàng).</td></tr>
         <tr><td>Hoa hồng làm tròn xuống bằng 0 đ</td><td>Đơn quá nhỏ.</td></tr>
       </table></div>
-      <p>Ngoài ra không có dòng hoa hồng nào khi người mua không có người giới thiệu (với F1), hoặc F1 không có người giới thiệu (với F2).</p>
+      <p>Ngoài ra không có dòng hoa hồng nào khi người mua không có người giới thiệu.</p>
 
       <h3 id="vi-du-hh">3.4 Ví dụ đầy đủ</h3>
       <p>An (Đại lý) giới thiệu Bình (Cộng tác viên); Bình giới thiệu Cường. Cường mua đơn tiền hàng <strong>3.000.000 đ</strong> (phí ship COD không tính). Kế toán xác nhận thanh toán:</p>
@@ -261,9 +261,9 @@
       <div class="table-wrap"><table>
         <tr><th>Người hưởng</th><th class="num">Hoa hồng</th><th class="num">Ví rút tiền</th><th class="num">Ví tái tiêu dùng</th><th class="num">Thuế TNCN</th></tr>
         <tr><td>Bình — F1, Cộng tác viên 10%</td><td class="num">285.000</td><td class="num">199.500</td><td class="num">57.000</td><td class="num">28.500</td></tr>
-        <tr><td>An — F2, Đại lý 7%</td><td class="num">199.500</td><td class="num">139.650</td><td class="num">39.900</td><td class="num">19.950</td></tr>
+        <tr><td>An — người giới thiệu của Bình</td><td class="num">0</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
       </table></div>
-      <p>Cùng lúc: doanh số cộng dồn của Cường +3.000.000 đ; nếu đây là đơn đầu, tài khoản Cường được kích hoạt và lên thẳng Cộng tác viên (đạt mốc 3.000.000 đ).</p>
+      <p>An không nhận gì từ đơn của Cường (đã bỏ F2). Cùng lúc: doanh số cộng dồn của Cường +3.000.000 đ; nếu đây là đơn đầu, tài khoản Cường được kích hoạt và lên thẳng Đại lý (đạt mốc 3.000.000 đ).</p>
     </section>
 
     <!-- 4 -->
@@ -305,7 +305,7 @@
       </ul>
       <svg class="flow" viewBox="0 0 860 330" role="img" aria-label="Sơ đồ dòng tiền giữa các ví">
         <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" /></marker></defs>
-        <rect class="box ext" x="10" y="20" width="200" height="56" rx="10" /><text x="110" y="44" text-anchor="middle">Hoa hồng F1 / F2</text><text class="sub" x="110" y="62" text-anchor="middle">khi đơn tuyến dưới thanh toán</text>
+        <rect class="box ext" x="10" y="20" width="200" height="56" rx="10" /><text x="110" y="44" text-anchor="middle">Hoa hồng F1</text><text class="sub" x="110" y="62" text-anchor="middle">khi đơn tuyến dưới thanh toán</text>
         <rect class="box ext" x="10" y="140" width="200" height="56" rx="10" /><text x="110" y="164" text-anchor="middle">Nạp tiền (chuyển khoản)</text><text class="sub" x="110" y="182" text-anchor="middle">kế toán xác nhận</text>
         <rect class="box ext" x="10" y="250" width="200" height="56" rx="10" /><text x="110" y="274" text-anchor="middle">Thành viên khác chuyển tới</text><text class="sub" x="110" y="292" text-anchor="middle">theo mã giới thiệu</text>
         <rect class="box cash" x="330" y="20" width="200" height="56" rx="10" /><text x="430" y="44" text-anchor="middle">Ví rút tiền</text><text class="sub" x="430" y="62" text-anchor="middle">≈ 70% hoa hồng</text>
@@ -341,7 +341,7 @@
         <li>Kiểm tra lại số dư và tồn kho. Hết hàng hoặc ví không đủ → không tạo đơn, không trừ ví.</li>
         <li>Tạo đơn, giữ hàng, trừ ví tái tiêu dùng đúng tổng tiền đơn (dòng ví loại <em>Thanh toán đơn hàng</em>, gắn mã đơn).</li>
         <li>Xác nhận thanh toán tự động: mã giao dịch <code>VI-&lt;mã đơn&gt;</code>, người xác nhận "Hệ thống", ghi chú "Thanh toán bằng ví tái tiêu dùng". Không cần kế toán.</li>
-        <li><strong>Tính như đơn chuyển khoản</strong>: trả hoa hồng F1 / F2 cho tuyến trên, cộng doanh số cộng dồn, kích hoạt và xét lên cấp người mua.</li>
+        <li><strong>Tính như đơn chuyển khoản</strong>: trả hoa hồng F1 cho người giới thiệu, cộng doanh số cộng dồn, kích hoạt và xét lên cấp người mua.</li>
         <li>Gửi thông báo "Đơn hàng mới … (đã thanh toán bằng ví)" cho bộ phận vận hành để giao hàng.</li>
       </ol>
       <div class="note"><strong>Lưu ý</strong>
@@ -439,7 +439,7 @@
     <section id="tong-hop">
       <h2>9. Bảng tổng hợp dòng tiền</h2>
       <div class="table-wrap"><table>
-        <tr><th>Sự kiện</th><th>Ví rút tiền</th><th>Ví tái tiêu dùng</th><th>Doanh số / lên cấp</th><th>Sinh hoa hồng F1/F2</th><th>Cần duyệt</th></tr>
+        <tr><th>Sự kiện</th><th>Ví rút tiền</th><th>Ví tái tiêu dùng</th><th>Doanh số / lên cấp</th><th>Sinh hoa hồng F1</th><th>Cần duyệt</th></tr>
         <tr><td>Đơn tuyến dưới được thanh toán (người hưởng)</td><td>+ ≈70% hoa hồng</td><td>+ 20% hoa hồng</td><td>—</td><td>—</td><td>Theo đơn</td></tr>
         <tr><td>Tự mua — chuyển khoản</td><td>—</td><td>—</td><td><span class="tag y">Có</span></td><td><span class="tag y">Có</span></td><td>Kế toán xác nhận</td></tr>
         <tr><td>Tự mua — trả bằng ví</td><td>—</td><td>− tổng đơn</td><td><span class="tag y">Có</span></td><td><span class="tag y">Có</span></td><td>Không</td></tr>
@@ -450,7 +450,8 @@
       <h3>Tên loại giao dịch trong lịch sử ví</h3>
       <div class="table-wrap"><table>
         <tr><th>Tên hiển thị</th><th>Ví</th><th>Dấu</th><th>Kèm theo</th></tr>
-        <tr><td>Hoa hồng</td><td>Rút tiền / Tái tiêu dùng</td><td>+</td><td>Mã đơn, tầng F1/F2</td></tr>
+        <tr><td>Hoa hồng</td><td>Rút tiền / Tái tiêu dùng</td><td>+</td><td>Mã đơn, tầng F1 (dòng F2 chỉ có ở đơn trước 10/12/2026)</td></tr>
+        <tr><td>Điều chỉnh hoa hồng (tính lại)</td><td>Rút tiền / Tái tiêu dùng</td><td>− / +</td><td>Mã đơn; phần chênh khi tính lại đơn cũ theo chính sách 10/12/2026 (thu hồi F2, cộng / trừ phần F1)</td></tr>
         <tr><td>Chia lại hoa hồng cũ</td><td>Rút tiền / Tái tiêu dùng</td><td>− / +</td><td>Chỉ có với hoa hồng cũ trước 19/11/2026 (cộng 100% vào ví rút, sau đó được chia lại 70/20/10)</td></tr>
         <tr><td>Thanh toán đơn hàng</td><td>Tái tiêu dùng</td><td>−</td><td>Mã đơn</td></tr>
         <tr><td>Nạp tiền</td><td>Tái tiêu dùng</td><td>+</td><td>Mã lệnh nạp</td></tr>
@@ -493,7 +494,7 @@
         <p>Kiểm tra lần lượt:</p>
         <ol>
           <li>Đơn đã <strong>được thanh toán</strong> chưa? Đơn chuyển khoản chỉ tính khi kế toán xác nhận.</li>
-          <li>Thành viên có đúng là F1 (người giới thiệu trực tiếp) hoặc F2 của người mua không?</li>
+          <li>Thành viên có đúng là F1 (người giới thiệu <strong>trực tiếp</strong>) của người mua không? Từ 10/12/2026 người cách hai tầng (F2) không nhận hoa hồng.</li>
           <li>Mở sổ hoa hồng của thành viên: nếu có dòng <em>Không được nhận</em> thì xem lý do (chưa kích hoạt, bị khóa, cấp có tỉ lệ 0%).</li>
         </ol>
         <p>Dòng không được nhận <strong>không được tính bù</strong> khi thành viên kích hoạt / lên cấp sau đó.</p></details>

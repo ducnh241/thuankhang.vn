@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Tính bù hoa hồng F1 / F2 cho các đơn ĐÃ thanh toán từ trước khi có engine hoa hồng (orders.commissioned_at còn trống).
+ * Tính bù hoa hồng giới thiệu (F1) cho các đơn ĐÃ thanh toán từ trước khi có engine hoa hồng (orders.commissioned_at còn trống).
  *
  *   php artisan commissions:backfill            xem trước: liệt kê từng đơn sẽ trả cho ai, bao nhiêu — KHÔNG ghi gì
  *   php artisan commissions:backfill --apply    ghi sổ hoa hồng + cộng ví (tất cả trong một transaction: lỗi giữa chừng
@@ -31,7 +31,7 @@ class BackfillCommissions extends Command
 {
     protected $signature = 'commissions:backfill {--apply : Ghi sổ hoa hồng và cộng ví (mặc định chỉ xem trước, không ghi gì)}';
 
-    protected $description = 'Tính bù hoa hồng F1 / F2 cho các đơn đã thanh toán chưa được tính (mặc định chỉ xem trước)';
+    protected $description = 'Tính bù hoa hồng giới thiệu (F1) cho các đơn đã thanh toán chưa được tính (mặc định chỉ xem trước)';
 
     public function handle(): int
     {
@@ -106,7 +106,7 @@ class BackfillCommissions extends Command
         return self::SUCCESS;
     }
 
-    /** Một dòng F1 / F2: "#id Tên (Cấp 10%) +95.000 đ" hoặc "#id Tên: không nhận — lý do". */
+    /** Một dòng F1: "#id Tên (Cấp 10%) +95.000 đ" hoặc "#id Tên: không nhận — lý do". */
     private function cell(Commission $line): string
     {
         return $line->isCredited()

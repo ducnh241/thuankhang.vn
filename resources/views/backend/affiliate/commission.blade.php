@@ -3,8 +3,8 @@
 @section('title', 'Ma trận hoa hồng - Cấu hình affiliate')
 @section('inline-errors', '1')
 
-{{-- A3 – Ma trận hoa hồng (đặc tả 6.3): tỉ lệ theo cấp của NGƯỜI HƯỞNG × tầng F1 / F2. Lưu = thêm phiên bản mới có
-     giờ hiệu lực; đơn thanh toán từ giờ đó mới dùng tỉ lệ mới. Lịch sử bên dưới chỉ xem. --}}
+{{-- A3 – Tỉ lệ hoa hồng giới thiệu (F1) theo cấp của NGƯỜI HƯỞNG (từ 10/12/2026 bỏ hẳn F2). Lưu = thêm phiên bản mới
+     có giờ hiệu lực; đơn thanh toán từ giờ đó mới dùng tỉ lệ mới. Lịch sử bên dưới chỉ xem (chỉ hiện cột F1). --}}
 @php
     use App\Models\CommissionRate;
     use App\Support\Percent;
@@ -40,7 +40,7 @@
           <div class="ant-card-head-title">
             Phiên bản mới
             <div class="text-xs font-normal {{ $muted }}">
-              Hoa hồng = floor(cơ sở × tỉ lệ theo cấp người hưởng). F1: người giới thiệu trực tiếp của người mua; F2: người giới thiệu của F1.
+              Hoa hồng giới thiệu = floor(cơ sở × tỉ lệ theo cấp người hưởng), trả cho người giới thiệu trực tiếp của người mua (F1). Không còn hoa hồng F2.
               @if ($latest) Đang điền sẵn tỉ lệ của phiên bản {{ $latest['effective_from']->format('d/m/Y H:i') }}.@endif
             </div>
           </div>
@@ -106,7 +106,7 @@
             </div>
           </div>
           <div class="ant-row ant-form-item mb-0">
-            <div class="ant-col ant-form-item-label"><label title="Ngưỡng cảnh báo">Ngưỡng cảnh báo F1 + F2</label></div>
+            <div class="ant-col ant-form-item-label"><label title="Ngưỡng cảnh báo">Ngưỡng cảnh báo tỉ lệ F1</label></div>
             <div class="ant-col ant-form-item-control"><div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
               <span class="ant-typography"><strong>{{ Percent::format($warning) }}%</strong></span>
               <span class="ant-typography ant-typography-secondary"> — sửa ở <a href="{{ route('backend.affiliate.settings.edit') }}">Tham số chung</a></span>
@@ -140,16 +140,10 @@
           <table style="table-layout: auto" id="commission-history">
             <thead class="ant-table-thead">
               <tr>
-                <th class="ant-table-cell" rowspan="2" style="width: 190px">Hiệu lực từ</th>
-                <th class="ant-table-cell" rowspan="2" style="width: 120px">Trạng thái</th>
+                <th class="ant-table-cell" style="width: 190px">Hiệu lực từ</th>
+                <th class="ant-table-cell" style="width: 120px">Trạng thái</th>
                 @foreach ($levels as $level)
-                  <th class="ant-table-cell whitespace-nowrap" colspan="2" style="text-align: center">{{ $level->name }}</th>
-                @endforeach
-              </tr>
-              <tr>
-                @foreach ($levels as $level)
-                  <th class="ant-table-cell" style="text-align: right">F1</th>
-                  <th class="ant-table-cell" style="text-align: right">F2</th>
+                  <th class="ant-table-cell whitespace-nowrap" style="text-align: right">{{ $level->name }}</th>
                 @endforeach
               </tr>
             </thead>
@@ -166,15 +160,15 @@
                   <td class="ant-table-cell"><span class="ant-tag m-0 {{ $status[1] }}">{{ $status[0] }}</span></td>
                   @foreach ($levels as $level)
                     @php $rates = $version['rates'][$level->id] ?? []; $over = $rates && $sum($rates) > (float) $warning; @endphp
-                    @foreach (['F1', 'F2'] as $tier)
-                      <td @class(['ant-table-cell tabular-nums whitespace-nowrap', 'text-[#fa8c16]' => $over]) style="text-align: right" @if ($over) title="F1 + F2 vượt ngưỡng cảnh báo" @endif>
+                    @foreach (array_keys(CommissionRate::TIERS) as $tier)
+                      <td @class(['ant-table-cell tabular-nums whitespace-nowrap', 'text-[#fa8c16]' => $over]) style="text-align: right" @if ($over) title="Vượt ngưỡng cảnh báo" @endif>
                         @if (isset($rates[$tier])){{ Percent::format($rates[$tier]) }}%@else<span class="{{ $muted }}">—</span>@endif
                       </td>
                     @endforeach
                   @endforeach
                 </tr>
               @empty
-                <tr class="ant-table-placeholder"><td colspan="{{ 2 + 2 * $levels->count() }}" class="ant-table-cell"><div class="ant-empty ant-empty-small"><p class="ant-empty-description">Chưa có phiên bản nào.</p></div></td></tr>
+                <tr class="ant-table-placeholder"><td colspan="{{ 2 + $levels->count() }}" class="ant-table-cell"><div class="ant-empty ant-empty-small"><p class="ant-empty-description">Chưa có phiên bản nào.</p></div></td></tr>
               @endforelse
             </tbody>
           </table>

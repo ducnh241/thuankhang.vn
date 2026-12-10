@@ -188,7 +188,7 @@
                   <span @class(['rounded-full px-2 py-0.5 text-xs font-semibold', 'bg-brand-50 text-brand-800' => $line->tier === 'F1', 'bg-slate-100 text-slate-700' => $line->tier !== 'F1'])>{{ $line->tier }}</span>
                   {{ $line->buyer?->full_name }}
                 </h3>
-                <p class="mt-1 text-xs text-slate-500 tabular-nums">{{ $line->created_at?->format('d/m/Y H:i') }} · đơn <span class="font-mono">{{ $line->order?->code }}</span> · {{ $line->tier === 'F1' ? 'F1 trực tiếp' : 'F2 gián tiếp' }}</p>
+                <p class="mt-1 text-xs text-slate-500 tabular-nums">{{ $line->created_at?->format('d/m/Y H:i') }} · đơn <span class="font-mono">{{ $line->order?->code }}</span> · Hoa hồng giới thiệu (F1)</p>
               </div>
               <button type="button" class="-m-1 rounded-full p-1 text-xl leading-none text-slate-400 hover:text-slate-700" data-dialog-close aria-label="Đóng">×</button>
             </div>
@@ -235,7 +235,7 @@
         hoa hồng = cơ sở × tỉ lệ theo cấp của bạn lúc đơn được thanh toán (làm tròn xuống). Hoa hồng được chia:
         {{ $pct($split['cash_percent']) }} vào ví rút tiền, {{ $pct($split['reconsume_percent']) }} vào ví tái tiêu dùng,
         {{ $pct($split['tax_percent']) }} khấu trừ thuế thu nhập cá nhân.
-        F1: đơn của người bạn trực tiếp giới thiệu. F2: đơn của người do F1 của bạn giới thiệu.
+        Hoa hồng giới thiệu tính trên đơn của người bạn trực tiếp giới thiệu (F1).
       </p>
     </section>
   </div>

@@ -1,6 +1,6 @@
 # Dự án Affiliate – Ngữ cảnh cho Claude
 
-Website bán hàng có hệ thống affiliate 2 tầng (F1/F2), tự động lên cấp theo doanh số cá nhân cộng dồn, thanh toán QR động.
+Website bán hàng có hệ thống affiliate (hoa hồng giới thiệu F1 — đã bỏ F2 từ 10/12/2026), tự động lên cấp theo doanh số cá nhân cộng dồn, thanh toán QR động.
 Đang ở **Phase 1**. Ngôn ngữ giao tiếp: tiếng Việt.
 
 ## Tài liệu nguồn (đọc trước khi code)
@@ -10,11 +10,15 @@ Website bán hàng có hệ thống affiliate 2 tầng (F1/F2), tự động lê
 Nếu đặc tả và file Excel mâu thuẫn, hỏi lại người dùng, không tự suy đoán.
 
 ## Quy tắc nghiệp vụ cốt lõi (đã chốt)
-- Cấp bậc (mốc cộng dồn tiền tự mua, cấu hình được): Chưa kích hoạt (0) → Nhân viên → CTV 3tr → Đại lý 15tr → VP tỉnh 150tr / 300tr. (Đã bỏ cấp Cửa hàng 10tr — 10/11/2026.)
+- Cấp bậc (mốc cộng dồn tiền tự mua, cấu hình được) từ 10/12/2026: Chưa kích hoạt (0) → Khách hàng (đơn đầu) → Cộng tác viên 1tr
+  → Đại lý 3tr → Đại lý cấp 1 15tr → Nhà phân phối 100tr (tên trên live; seeder vẫn đặt tên Nhân viên / VP tỉnh cấp 1 / 2).
+  Trước đó: 3tr / 15tr / 150tr / 300tr. (Đã bỏ cấp Cửa hàng 10tr — 10/11/2026.)
 - Lên cấp tự động ngay khi đơn được thanh toán. **Không bao giờ hạ cấp.**
-- Hoa hồng 2 tầng F1/F2, tỉ lệ theo **cấp của người hưởng** (ma trận cấu hình; mặc định F1: CTV 10%, Đại lý 20%). Áp dụng cho mọi đơn, kể cả mua lại.
+- Hoa hồng **chỉ F1** (người giới thiệu trực tiếp của người mua), tỉ lệ theo **cấp của người hưởng** (cấu hình được; từ
+  10/12/2026: Khách hàng 0% · CTV 10% · Đại lý 15% · Đại lý cấp 1 20% · Nhà phân phối 25%). **Bỏ F2** (chủ dự án chốt
+  10/12/2026). Áp dụng cho mọi đơn, kể cả mua lại.
 - Người hưởng phải **đã kích hoạt** (≥1 đơn thanh toán) và không bị khoá; nếu không → ledger `skipped` kèm lý do.
-- Tự mua không có hoa hồng/giảm giá cho chính mình, nhưng vẫn sinh F1/F2 cho tuyến trên.
+- Tự mua không có hoa hồng/giảm giá cho chính mình, nhưng vẫn sinh F1 cho người giới thiệu.
 - Cơ sở hoa hồng = tiền hàng của đơn (giá bán, đã gồm thuế — KHÔNG tách VAT, chủ dự án chốt 17/11/2026) × (1 − 5% phí DN), không tính ship. Làm tròn xuống từng dòng.
 - Người giới thiệu gắn cố định khi đăng ký (link `?ref=CODE`, cookie 30 ngày).
 - Thanh toán: VietQR động (số tiền + mã đơn), tiền về TK công ty, xác nhận qua webhook ngân hàng (SePay/PayOS/Casso), idempotent theo mã giao dịch. Không khớp → hàng chờ xử lý tay.
@@ -125,13 +129,33 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   hộp "Sửa ảnh": alt, chiều rộng (px hoặc "Rộng 100%" → thuộc tính `width`, cao tự theo tỉ lệ), xóa. `RichText::clean` giữ `data-align`,
   `width`, thẻ `<a>` bao ảnh, và đổi `style="text-align: …"` của đoạn / tiêu đề thành thuộc tính `align` (bộ lọc bỏ mọi `style` — trước đó căn lề chữ bị mất trên website).
 
-## Hoa hồng F1 / F2 + ví (17/11/2026 — Step 8; CHƯA có rút tiền, sổ hoa hồng tổng A12, xuất Excel)
+## Chính sách hoa hồng 10/12/2026: bỏ F2, chỉ F1, hạ mốc cấp
+
+- Bảng chủ dự án gửi: Khách hàng 0đ / 0% · Cộng tác viên 1tr / 10% · Đại lý 3tr / 15% · Đại lý cấp 1 15tr / 20% · Nhà phân phối
+  100tr / 25%; F2 bỏ. Chủ dự án chọn **tính lại toàn bộ đơn cũ** (ví được điều chỉnh, có thể âm) và **giữ nguyên đồng chia**
+  (sẽ tính lại sau).
+- Migration `2026_12_10_000001_commission_policy_f1_only` (tự chạy khi deploy): thêm `commission_ledger.revision` +
+  `superseded_at` (unique order_id + tier + revision); lưu nhóm đồng chia cũ vào setting `aff_profit_share_bands`
+  (`ProfitShare::FROZEN_BANDS_KEY` — `ProfitShare::bands()` ưu tiên danh sách này); đổi mốc 4 cấp trên theo thứ tự mốc; thêm
+  phiên bản tỉ lệ F1 mới; nâng cấp thành viên theo tiền đã mua (chỉ lên, ghi `level_histories` note "Đổi mốc cấp bậc
+  10/12/2026"). Mốc hiện tại khác bộ cũ/mới → dừng, không ghi gì. KHÔNG động tới tiền.
+- Lệnh chạy TAY `php artisan commissions:recalculate` (xem trước) / `--apply`: tính lại mọi đơn đã thanh toán
+  (`CommissionEngine::recalculation()`: người hưởng = người nhận F1 lần trước; cấp lúc thanh toán theo mốc mới, chặn trên bởi cấp
+  hiện tại; tỉ lệ bản đang hiệu lực; giữ % chia ví / thuế và quyết định "bị khóa" của lần trước). Đơn đổi (có F2, hoặc F1 khác
+  người / tỉ lệ / tiền / trạng thái — đổi tên cấp thôi thì bỏ qua): dòng cũ `superseded_at`, dòng F1 mới revision + 1; ví
+  nhận bút toán `commission_adjust` = chênh lệch theo đơn × ví. Chạy lại không làm gì thêm. Model `Commission` có global scope
+  `current` (ẩn dòng đã thay) — dùng `Commission::withSuperseded()` khi cần cả lịch sử. Admin: sổ hoa hồng thành viên có bộ
+  lọc "Đã tính lại"; chi tiết đơn ghi "Đã tính lại theo chính sách mới… Trước đó: …".
+- Diễn tập trên bản sao DB local (10/12/2026): 7 đơn đổi, tổng −2.957.830 đ, ví khớp sổ 100%, không ví nào âm (live có thể khác).
+- Test: `tests/Feature/CommissionPolicyF1Test.php`; test cơ chế cũ dùng `TestCase::setUpperLevelThresholds(self::PRE_2026_12_THRESHOLDS)`.
+
+## Hoa hồng F1 + ví (17/11/2026 — Step 8; F2 bỏ từ 10/12/2026; CHƯA có rút tiền, sổ hoa hồng tổng A12, xuất Excel)
 
 - Chủ dự án chốt 17/11/2026: giá sản phẩm đã gồm thuế nên **không tách VAT khi tính hoa hồng**; hoa hồng tính trên tiền
   hàng (không gồm phí ship) trừ 5% phí doanh nghiệp; cộng ví **ngay khi xác nhận thanh toán**. Ví dụ của chủ dự án: tiền hàng
-  15tr × 95% × 20% = 2.850.000 (F1), × 7% = 997.500 (F2). Chủ dự án sẽ tự đặt VAT sản phẩm về 0% sau (không ảnh hưởng hoa hồng).
+  15tr × 95% × 20% = 2.850.000 (F1) (F2 7% = 997.500 — đã bỏ 10/12/2026). Chủ dự án sẽ tự đặt VAT sản phẩm về 0% sau (không ảnh hưởng hoa hồng).
 - Công thức (`App\Services\CommissionEngine`): cơ sở = floor(`orders.goods_amount` × (1 − `business_fee_percent`)); hoa hồng =
-  floor(cơ sở × tỉ lệ). F1 → người giới thiệu của người mua, F2 → người giới thiệu của người đó; tỉ lệ theo **cấp người hưởng
+  floor(cơ sở × tỉ lệ). F1 → người giới thiệu của người mua (không còn F2); tỉ lệ theo **cấp người hưởng
   lúc tính**, phiên bản ma trận có hiệu lực lúc `paid_at`. Người hưởng chưa kích hoạt / bị khóa / tỉ lệ 0% → vẫn ghi dòng
   `skipped` kèm lý do, không cộng ví, không tính bù.
 - Bảng (migration `2026_11_24_000001`, chỉ ghi thêm): `commission_ledger` (model `Commission`; unique order_id + tier;
@@ -367,13 +391,13 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   giao hàng) vào `members.cumulative_amount`; đơn đầu tiên thì đặt `activated_at`; xét cấp = cấp **đang bật** có mốc cao
   nhất mà doanh số cộng dồn **đã đạt (≥ mốc)** — một đơn có thể nhảy nhiều cấp; **không bao giờ hạ cấp** (đổi mốc / tắt
   cấp không kéo ai xuống). Xét theo mốc trong Affiliate → Levels, không theo tên (tên cấp sửa tự do).
-- Mặc định: có đơn đầu → cấp mốc 1 đ (Nhân viên) · đạt 3tr → Cộng tác viên · 15tr → Đại lý · 150tr → cấp 5 · 300tr → cấp 6.
+- Mặc định (10/12/2026): có đơn đầu → cấp mốc 1 đ (Nhân viên) · đạt 1tr → Cộng tác viên · 3tr → Đại lý · 15tr → cấp 5 · 100tr → cấp 6.
 - Mỗi đơn chỉ cộng một lần: `orders.sales_counted_at`. Vết lên cấp: bảng `level_histories` (`LevelHistory`: từ cấp, lên
   cấp, đơn — null khi kích hoạt thủ công, doanh số cộng dồn lúc đó); nhật ký thành viên ghi một dòng cho mỗi đơn.
 - Hiển thị: trang Tài khoản của thành viên có khung "Cấp bậc của bạn" (đã mua, còn thiếu bao nhiêu để lên cấp kế, danh
   sách cấp); trang chi tiết thành viên trong quản trị có "Lịch sử lên cấp".
 - Đơn đã thanh toán từ trước khi có engine: chạy một lần `php artisan levels:count-paid-orders` (có `--dry-run`).
-- Hoa hồng F1 / F2 + ví: xem mục riêng bên dưới. Test: `tests/Feature/LevelEngineTest.php`.
+- Hoa hồng F1 + ví: xem mục riêng bên dưới. Test: `tests/Feature/LevelEngineTest.php`.
 
 ## Trang chủ theo danh mục (27/11/2026)
 

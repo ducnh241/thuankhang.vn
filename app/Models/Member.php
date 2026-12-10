@@ -110,7 +110,7 @@ class Member extends Authenticatable
         return $this->hasMany(LevelHistory::class)->latest('id');
     }
 
-    /** Sổ hoa hồng: các dòng F1 / F2 mà thành viên này là người hưởng (mới nhất trước), gồm cả dòng không được nhận. */
+    /** Sổ hoa hồng: các dòng hoa hồng giới thiệu mà thành viên này là người hưởng (mới nhất trước), gồm cả dòng không được nhận. */
     public function commissions(): HasMany
     {
         return $this->hasMany(Commission::class, 'beneficiary_id')->latest('id');
@@ -137,9 +137,10 @@ class Member extends Authenticatable
     /**
      * Tóm tắt ví hoa hồng: balance (số dư ví rút tiền), reconsume (số dư ví tái tiêu dùng), total (tổng hoa hồng đã nhận,
      * trước khi chia), tax (tổng thuế TNCN đã khấu trừ), month / month_cash (hoa hồng tháng này: tổng / phần vào ví có thể
-     * rút), f1 / f2 (tổng hoa hồng theo tầng), lines (số dòng đã cộng ví), skipped (số dòng không được nhận).
+     * rút), lines (số dòng đã cộng ví), skipped (số dòng không được nhận). Chỉ tính dòng còn hiệu lực (sau khi tính lại theo
+     * chính sách chỉ-F1 thì không còn F2).
      *
-     * @return array{balance: int, reconsume: int, total: int, tax: int, month: int, month_cash: int, f1: int, f2: int, lines: int, skipped: int}
+     * @return array{balance: int, reconsume: int, total: int, tax: int, month: int, month_cash: int, lines: int, skipped: int}
      */
     public function walletSummary(): array
     {
@@ -152,8 +153,6 @@ class Member extends Authenticatable
             'tax' => (int) $credited()->sum('tax_amount'),
             'month' => (int) $credited()->where('created_at', '>=', now()->startOfMonth())->sum('amount'),
             'month_cash' => (int) $credited()->where('created_at', '>=', now()->startOfMonth())->sum('cash_amount'),
-            'f1' => (int) $credited()->where('tier', 'F1')->sum('amount'),
-            'f2' => (int) $credited()->where('tier', 'F2')->sum('amount'),
             'lines' => $credited()->count(),
             'skipped' => Commission::where('beneficiary_id', $this->id)->where('status', Commission::STATUS_SKIPPED)->count(),
         ];

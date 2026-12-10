@@ -14,18 +14,21 @@ use Illuminate\Support\Facades\DB;
  */
 class AffiliateConfigSeeder extends Seeder
 {
-    /** [tên, thứ tự, mốc (đ), là VP]. Mốc "Nhân viên" và tên 2 mức VP chờ khách xác nhận (câu hỏi mở #4). Đã bỏ cấp "Cửa hàng" (10tr). */
+    /**
+     * [tên, thứ tự, mốc (đ), là VP]. Mốc theo chính sách 10/12/2026: có đơn đầu tiên → cấp hưởng thấp nhất (0%); mua từ 1tr
+     * Cộng tác viên, 3tr Đại lý, 15tr / 100tr hai cấp VP (trên live đặt tên "Đại lý cấp 1" / "Nhà phân phối"). Tên sửa được.
+     */
     public const LEVELS = [
         ['Chưa kích hoạt', 0, 0, false],
         ['Nhân viên', 1, 1, false],
-        ['Cộng tác viên', 2, 3_000_000, false],
-        ['Đại lý', 3, 15_000_000, false],
-        ['VP tỉnh cấp 1', 4, 150_000_000, true],
-        ['VP tỉnh cấp 2', 5, 300_000_000, true],
+        ['Cộng tác viên', 2, 1_000_000, false],
+        ['Đại lý', 3, 3_000_000, false],
+        ['VP tỉnh cấp 1', 4, 15_000_000, true],
+        ['VP tỉnh cấp 2', 5, 100_000_000, true],
     ];
 
-    /** Tỉ lệ F1 mặc định theo tên cấp; cấp / tầng khác = 0 (admin cấu hình). */
-    public const F1_RATES = ['Cộng tác viên' => '10.00', 'Đại lý' => '20.00'];
+    /** Tỉ lệ hoa hồng giới thiệu F1 mặc định theo tên cấp (chính sách 10/12/2026); cấp khác = 0. Không còn F2. */
+    public const F1_RATES = ['Cộng tác viên' => '10.00', 'Đại lý' => '15.00', 'VP tỉnh cấp 1' => '20.00', 'VP tỉnh cấp 2' => '25.00'];
 
     /** [từ (đ), đến (đ) | null, %, số F1 tối thiểu] — đặc tả mục 2.6. */
     public const KPI_TIERS = [

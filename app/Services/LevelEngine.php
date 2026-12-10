@@ -15,8 +15,8 @@ use App\Support\Money;
  * cộng dồn đã ĐẠT (≥ mốc). Một đơn có thể nhảy nhiều cấp. Không bao giờ hạ cấp. Cấp xét theo mốc trong cấu hình
  * (Affiliate → Levels), không theo tên — tên cấp sửa tự do.
  *
- * Mặc định: có đơn đầu tiên → cấp mốc 1 đ ("Nhân viên"); đạt 3 triệu → "Cộng tác viên"; 15 triệu → "Đại lý";
- * 150 triệu → cấp kế; 300 triệu → cấp cao nhất.
+ * Mốc từ 10/12/2026: có đơn đầu tiên → cấp mốc 1 đ ("Khách hàng"); mua từ 1 triệu → "Cộng tác viên"; 3 triệu → "Đại
+ * lý"; 15 triệu → "Đại lý cấp 1"; 100 triệu → "Nhà phân phối" (trước đó: 3tr / 15tr / 150tr / 300tr).
  */
 class LevelEngine
 {

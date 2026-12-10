@@ -33,6 +33,8 @@ class LevelEngineTest extends TestCase
         parent::setUp();
         $this->seed(AffiliateConfigSeeder::class);
         $this->seed(RoleSeeder::class);
+        // Kiểm tra cơ chế với bộ mốc cũ 3tr / 15tr / 150tr / 300tr (các con số trong test viết theo bộ mốc này)
+        $this->setUpperLevelThresholds(self::PRE_2026_12_THRESHOLDS);
         $this->accountant = User::factory()->create(['group_id' => Group::where('name', 'Kế toán')->value('id')]);
     }
 

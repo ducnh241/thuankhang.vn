@@ -229,8 +229,7 @@
           <dt>Ví tái tiêu dùng</dt><dd class="tabular-nums" data-wallet-reconsume>{{ Money::format($wallet['reconsume']) }} đ</dd>
           <dt>Thuế TNCN đã trừ</dt><dd class="tabular-nums" data-wallet-tax>{{ Money::format($wallet['tax']) }} đ</dd>
           <dt>Hoa hồng tháng này</dt><dd class="tabular-nums" data-wallet-month>{{ Money::format($wallet['month']) }} đ</dd>
-          <dt>F1 (trực tiếp)</dt><dd class="tabular-nums">{{ Money::format($wallet['f1']) }} đ</dd>
-          <dt>F2 (gián tiếp)</dt><dd class="tabular-nums">{{ Money::format($wallet['f2']) }} đ</dd>
+          <dt>Tổng hoa hồng đã nhận</dt><dd class="tabular-nums">{{ Money::format($wallet['total']) }} đ</dd>
           <dt>Số dòng</dt><dd class="tabular-nums">{{ $count($wallet['lines']) }} đã cộng ví{{ $wallet['skipped'] ? ' · '.$count($wallet['skipped']).' không được nhận' : '' }}</dd>
         </dl>
         <a href="{{ route('backend.members.commissions', $member) }}" class="ant-btn mt-3" id="view-commissions">{{ ant_icon('wallet') }}<span>Xem sổ hoa hồng</span></a>
@@ -315,7 +314,7 @@
           <div class="font-medium">{!! $memberLink($member->referrer) !!}</div>
           <div class="text-xs {{ $muted }}"><span class="font-mono">{{ $member->referrer->referral_code }}</span> · {{ $member->referrer->level?->name }}</div>
           @if ($member->referrer->referrer)
-            <div class="mt-2 text-xs {{ $muted }}">Tuyến trên tiếp (nhận F2 từ thành viên này): {!! $memberLink($member->referrer->referrer) !!}</div>
+            <div class="mt-2 text-xs {{ $muted }}">Tuyến trên tiếp: {!! $memberLink($member->referrer->referrer) !!} (không nhận hoa hồng từ đơn của thành viên này)</div>
           @endif
         @else
           <p class="m-0 {{ $muted }}">Không có người giới thiệu.</p>

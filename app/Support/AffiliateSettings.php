@@ -29,7 +29,7 @@ class AffiliateSettings
 
     public const FIELDS = [
         'business_fee_percent' => ['commission', 'Phí doanh nghiệp trừ khi tính hoa hồng', 'percent', '5.00', ['required'], 'Cơ sở hoa hồng = tiền hàng (giá bán đã gồm thuế) × (1 − phí). Không tính phí ship.'],
-        'commission_warning_percent' => ['commission', 'Ngưỡng cảnh báo F1 + F2', 'percent', '30.00', ['required'], 'Lưu ma trận hoa hồng có cấp vượt ngưỡng này phải xác nhận thêm.'],
+        'commission_warning_percent' => ['commission', 'Ngưỡng cảnh báo tỉ lệ hoa hồng F1', 'percent', '30.00', ['required'], 'Lưu ma trận hoa hồng có cấp vượt ngưỡng này phải xác nhận thêm.'],
         'min_withdraw' => ['commission', 'Số tiền rút tối thiểu', 'money', 500000, ['required', 'max:1000000000'], null],
         'pit_percent' => ['commission', 'Thuế TNCN khấu trừ từ hoa hồng', 'percent', '10.00', ['required'], 'Trích ngay từ mỗi khoản hoa hồng lúc cộng ví (không vào ví nào). Đổi chỉ áp dụng cho hoa hồng tính sau đó.'],
         'reconsume_percent' => ['commission', 'Phần hoa hồng vào ví tái tiêu dùng', 'percent', '20.00', ['required'], 'Phần còn lại = 100% − tái tiêu dùng − thuế TNCN (mặc định 70%) vào ví rút tiền. Đổi chỉ áp dụng cho hoa hồng tính sau đó.'],

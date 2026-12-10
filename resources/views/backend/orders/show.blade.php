@@ -120,7 +120,8 @@
       </div>
     @endif
 
-    {{-- Hoa hồng F1 / F2 của đơn (ghi lúc xác nhận thanh toán): người hưởng, cấp + tỉ lệ lúc tính, cơ sở, số tiền --}}
+    {{-- Hoa hồng giới thiệu (F1) của đơn (ghi lúc xác nhận thanh toán): người hưởng, cấp + tỉ lệ lúc tính, cơ sở, số tiền.
+         Đơn đã được tính lại theo chính sách mới (10/12/2026) thì ghi thêm kết quả cũ để đối chiếu. --}}
     @if ($order->paid_at)
       <div class="ant-card ant-card-bordered" data-card="commissions">
         <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Hoa hồng</div></div></div>
@@ -143,6 +144,13 @@
           @empty
             <p class="m-0 text-[rgba(0,0,0,0.45)]">{{ $order->commissioned_at ? 'Người mua không có người giới thiệu nên đơn không phát sinh hoa hồng.' : 'Đơn thanh toán trước khi có tính hoa hồng — chưa được tính (tính bù bằng lệnh commissions:backfill).' }}</p>
           @endforelse
+          @php $superseded = \App\Models\Commission::withSuperseded()->where('order_id', $order->id)->whereNotNull('superseded_at')->with('beneficiary:id,full_name')->orderBy('revision')->orderBy('tier')->get(); @endphp
+          @if ($superseded->isNotEmpty())
+            <p class="m-0 mt-3 text-xs text-[rgba(0,0,0,0.45)]" data-commission-superseded>
+              Đã tính lại theo chính sách mới ngày {{ $superseded->max('superseded_at')->format('d/m/Y') }}. Trước đó:
+              {{ $superseded->map(fn ($c) => $c->tier.' '.$c->beneficiary?->full_name.' '.($c->isCredited() ? '+'.Money::format($c->amount).' đ' : 'không nhận'))->implode(', ') }}.
+            </p>
+          @endif
           @if ($order->commissions->isNotEmpty())
             @php $first = $order->commissions->first(); @endphp
             <p class="m-0 mt-3 text-xs text-[rgba(0,0,0,0.45)]">Cơ sở = tiền hàng {{ Money::format($first->goods_amount) }} đ − {{ \App\Models\Commission::percentLabel($first->fee_percent) }} phí doanh nghiệp = {{ Money::format($first->base_amount) }} đ (không tính phí giao hàng).</p>

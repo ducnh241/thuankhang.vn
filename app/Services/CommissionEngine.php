@@ -9,12 +9,14 @@ use App\Models\Member;
 use App\Models\Order;
 use App\Models\WalletTransaction;
 use App\Support\AffiliateSettings;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Engine hoa hồng (Step 8). Mỗi đơn ĐÃ THANH TOÁN sinh tối đa hai dòng hoa hồng cho tuyến trên của người mua:
- *   F1 → người giới thiệu của người mua (người mua là F1 của họ), tỉ lệ cột F1 theo CẤP CỦA NGƯỜI HƯỞNG;
- *   F2 → người giới thiệu của người đó (người mua là F2 của họ), tỉ lệ cột F2 theo cấp của người hưởng.
+ * Engine hoa hồng (Step 8). Mỗi đơn ĐÃ THANH TOÁN sinh tối đa MỘT dòng hoa hồng giới thiệu:
+ *   F1 → người giới thiệu trực tiếp của người mua (người mua là F1 của họ), tỉ lệ theo CẤP CỦA NGƯỜI HƯỞNG.
+ * Từ 10/12/2026 (chủ dự án chốt) BỎ HẲN hoa hồng F2; bảng mặc định: Khách hàng 0% · Cộng tác viên (mua từ 1tr) 10% ·
+ * Đại lý (3tr) 15% · Đại lý cấp 1 (15tr) 20% · Nhà phân phối (100tr) 25% — mốc / tỉ lệ sửa ở Affiliate → Levels / Hoa hồng.
  * Người mua không nhận hoa hồng từ đơn của chính mình.
  *
  *   Cơ sở hoa hồng = tiền hàng của đơn (giá bán, đã gồm thuế; KHÔNG gồm phí giao hàng) × (1 − phí doanh nghiệp)
@@ -56,14 +58,15 @@ class CommissionEngine
     }
 
     /**
-     * Chia một khoản hoa hồng vào hai ví + thuế TNCN theo tỉ lệ hiện hành ở Tham số chung.
+     * Chia một khoản hoa hồng vào hai ví + thuế TNCN theo tỉ lệ hiện hành ở Tham số chung (hoặc tỉ lệ truyền vào — khi
+     * tính lại đơn cũ thì giữ tỉ lệ chia của lần tính trước).
      *
      * @return array{cash: int, reconsume: int, tax: int, reconsume_percent: string, tax_percent: string, cash_percent: string}
      */
-    public static function split(int $amount): array
+    public static function split(int $amount, ?string $reconsume = null, ?string $tax = null): array
     {
-        $tax = (string) AffiliateSettings::get('pit_percent');
-        $reconsume = (string) AffiliateSettings::get('reconsume_percent');
+        $tax ??= (string) AffiliateSettings::get('pit_percent');
+        $reconsume ??= (string) AffiliateSettings::get('reconsume_percent');
         $taxAmount = self::amountOf($amount, $tax);
         $reconsumeAmount = self::amountOf($amount, $reconsume);
 
@@ -76,7 +79,7 @@ class CommissionEngine
 
     /**
      * Gọi TRONG transaction xác nhận thanh toán (đơn đã khóa và đã sang "Đã thanh toán"), trước khi xét lên cấp người mua.
-     * Trả về các dòng hoa hồng vừa ghi (rỗng nếu đơn đã tính rồi hoặc người mua không có tuyến trên).
+     * Trả về dòng hoa hồng vừa ghi (rỗng nếu đơn đã tính rồi hoặc người mua không có người giới thiệu).
      *
      * $asOfPaidAt = true (tính bù đơn cũ — lệnh commissions:backfill): cấp và trạng thái kích hoạt của người hưởng lấy tại
      * THỜI ĐIỂM ĐƠN ĐƯỢC THANH TOÁN (xem stateAt()), không phải lúc chạy lệnh.
@@ -155,52 +158,69 @@ class CommissionEngine
     }
 
     /**
-     * Các dòng hoa hồng của đơn dưới dạng [người hưởng, thuộc tính của dòng] — chưa ghi gì. $lock: khóa người mua + tuyến
-     * trên theo thứ tự id (cùng thứ tự ở mọi đơn → không khóa chéo nhau); chỉ dùng trong transaction.
+     * Dòng hoa hồng TÍNH LẠI của một đơn cũ theo bảng hiện hành (lệnh commissions:recalculate): người hưởng = người nhận F1
+     * của lần tính trước (không có thì người giới thiệu trực tiếp hiện tại của người mua); cấp + trạng thái kích hoạt của người hưởng tại lúc đơn được thanh toán theo mốc cấp
+     * HIỆN TẠI (stateAt); tỉ lệ = phiên bản ma trận đang có hiệu lực BÂY GIỜ (không phải lúc thanh toán); giữ tỉ lệ chia ví /
+     * thuế và quyết định "tài khoản bị khóa" của lần tính trước. Không ghi gì. null = người mua không có người giới thiệu.
+     *
+     * @return array{0: Member, 1: array<string, mixed>}|null
+     */
+    public static function recalculation(Order $order, ?Commission $previous = null): ?array
+    {
+        return self::plan($order, asOfPaidAt: true, lock: false, rateAt: now(), previous: $previous)[0] ?? null;
+    }
+
+    /**
+     * Dòng hoa hồng của đơn dưới dạng [người hưởng, thuộc tính của dòng] — chưa ghi gì. $lock: khóa người mua + người giới
+     * thiệu theo thứ tự id (cùng thứ tự ở mọi đơn → không khóa chéo nhau); chỉ dùng trong transaction. $rateAt: lúc tra tỉ
+     * lệ (mặc định lúc đơn thanh toán). $previous: dòng F1 của lần tính trước (khi tính lại).
      *
      * @return list<array{0: Member, 1: array<string, mixed>}>
      */
-    private static function plan(Order $order, bool $asOfPaidAt, bool $lock): array
+    private static function plan(Order $order, bool $asOfPaidAt, bool $lock, ?CarbonInterface $rateAt = null, ?Commission $previous = null): array
     {
         $paidAt = $order->paid_at ?? now();
-        $f1Id = Member::whereKey($order->member_id)->value('referrer_id');
-        $f2Id = $f1Id ? Member::whereKey($f1Id)->value('referrer_id') : null;
-        $find = fn () => Member::query()->when($lock, fn ($query) => $query->lockForUpdate());
-        $members = $find()->whereIn('id', array_filter([$order->member_id, $f1Id, $f2Id]))->orderBy('id')->get()->keyBy('id');
-        $f1 = $members->get($members->get($order->member_id)?->referrer_id);
-        $f2 = $f1?->referrer_id ? ($members->get($f1->referrer_id) ?? $find()->find($f1->referrer_id)) : null;
-
-        $base = self::baseOf($order);
-        $plan = [];
-        foreach (['F1' => $f1, 'F2' => $f2] as $tier => $beneficiary) {
-            if (! $beneficiary || $beneficiary->id === $order->member_id) {
-                continue;
-            }
-            [$level, $activated] = $asOfPaidAt ? self::stateAt($beneficiary, $order) : [$beneficiary->level, $beneficiary->isActivated()];
-            $rate = $level ? (CommissionRate::rateFor($level->id, $tier, $paidAt) ?? '0.00') : '0.00';
-            $amount = self::amountOf($base['base'], $rate);
-            $reason = match (true) {
-                $beneficiary->isLocked() => 'Tài khoản người hưởng đang bị khóa',
-                ! $activated => 'Người hưởng chưa kích hoạt tài khoản'.($asOfPaidAt ? ' lúc đơn được thanh toán' : ''),
-                self::basisPoints($rate) === 0 => 'Cấp '.($level?->name ?? '—')." chưa có hoa hồng {$tier} (tỉ lệ 0%)",
-                $amount === 0 => 'Hoa hồng làm tròn xuống bằng 0 đ',
-                default => null,
-            };
-
-            $split = self::split($reason === null ? $amount : 0);
-            $plan[] = [$beneficiary, [
-                'order_id' => $order->id, 'buyer_id' => $order->member_id, 'beneficiary_id' => $beneficiary->id, 'tier' => $tier,
-                'level_id' => $level?->id, 'level_name' => $level?->name, 'rate_percent' => $rate,
-                'goods_amount' => (int) $order->goods_amount, 'fee_percent' => $base['fee_percent'],
-                'base_amount' => $base['base'], 'amount' => $reason === null ? $amount : 0,
-                'reconsume_percent' => $split['reconsume_percent'], 'tax_percent' => $split['tax_percent'],
-                'cash_amount' => $split['cash'], 'reconsume_amount' => $split['reconsume'], 'tax_amount' => $split['tax'],
-                'status' => $reason === null ? Commission::STATUS_CREDITED : Commission::STATUS_SKIPPED, 'skip_reason' => $reason,
-                'created_at' => $paidAt,
-            ]];
+        // Tính lại: giữ người hưởng F1 của lần tính trước (người giới thiệu lúc đó), không theo người giới thiệu hiện tại
+        $f1Id = $previous?->beneficiary_id ?? Member::whereKey($order->member_id)->value('referrer_id');
+        if (! $f1Id || $f1Id === $order->member_id) {
+            return [];
+        }
+        $beneficiary = Member::query()->when($lock, fn ($query) => $query->lockForUpdate())
+            ->whereIn('id', [$order->member_id, $f1Id])->orderBy('id')->get()->firstWhere('id', $f1Id);
+        if (! $beneficiary) {
+            return [];
         }
 
-        return $plan;
+        $tier = 'F1';
+        $base = self::baseOf($order);
+        [$level, $activated] = $asOfPaidAt ? self::stateAt($beneficiary, $order) : [$beneficiary->level, $beneficiary->isActivated()];
+        $rate = $level ? (CommissionRate::rateFor($level->id, $tier, $rateAt ?? $paidAt) ?? '0.00') : '0.00';
+        $amount = self::amountOf($base['base'], $rate);
+        $lockedReason = 'Tài khoản người hưởng đang bị khóa';
+        // Tính lại đơn cũ: chỉ coi là "bị khóa" nếu lần tính trước đã không trả vì khóa (khóa về sau không thu hồi tiền cũ)
+        $locked = $previous ? $previous->skip_reason === $lockedReason : $beneficiary->isLocked();
+        $reason = match (true) {
+            $locked => $lockedReason,
+            ! $activated => 'Người hưởng chưa kích hoạt tài khoản'.($asOfPaidAt ? ' lúc đơn được thanh toán' : ''),
+            self::basisPoints($rate) === 0 => 'Cấp '.($level?->name ?? '—')." chưa có hoa hồng {$tier} (tỉ lệ 0%)",
+            $amount === 0 => 'Hoa hồng làm tròn xuống bằng 0 đ',
+            default => null,
+        };
+
+        $split = self::split($reason === null ? $amount : 0,
+            $previous?->reconsume_percent !== null ? (string) $previous->reconsume_percent : null,
+            $previous?->tax_percent !== null ? (string) $previous->tax_percent : null);
+
+        return [[$beneficiary, [
+            'order_id' => $order->id, 'buyer_id' => $order->member_id, 'beneficiary_id' => $beneficiary->id, 'tier' => $tier,
+            'level_id' => $level?->id, 'level_name' => $level?->name, 'rate_percent' => $rate,
+            'goods_amount' => (int) $order->goods_amount, 'fee_percent' => $base['fee_percent'],
+            'base_amount' => $base['base'], 'amount' => $reason === null ? $amount : 0,
+            'reconsume_percent' => $split['reconsume_percent'], 'tax_percent' => $split['tax_percent'],
+            'cash_amount' => $split['cash'], 'reconsume_amount' => $split['reconsume'], 'tax_amount' => $split['tax'],
+            'status' => $reason === null ? Commission::STATUS_CREDITED : Commission::STATUS_SKIPPED, 'skip_reason' => $reason,
+            'created_at' => $paidAt,
+        ]]];
     }
 
     /** "5.00" (%) → 500 (phần vạn). */

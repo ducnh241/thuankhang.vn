@@ -164,7 +164,7 @@ class OrderController extends Controller
      * Xác nhận đã thanh toán sau khi đối chiếu sao kê: bắt buộc mã giao dịch ngân hàng (duy nhất toàn hệ thống) và số tiền thực
      * nhận (không thấp hơn tổng đơn). Đơn đã hủy (tiền về muộn) được khôi phục, bắt buộc ghi chú.
      * Cùng transaction: LevelEngine::orderPaid() cộng doanh số cộng dồn, kích hoạt tài khoản ở đơn đầu, xét lên cấp (Step 7).
-     * Step 8: ghi hoa hồng F1 / F2 vào ví tuyến trên. Toàn bộ nằm trong App\Services\OrderPayment::confirm().
+     * Step 8: ghi hoa hồng giới thiệu (F1) vào ví người giới thiệu. Toàn bộ nằm trong App\Services\OrderPayment::confirm().
      */
     public function confirmPayment(Request $request, Order $order): RedirectResponse
     {

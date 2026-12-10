@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Điểm duy nhất chuyển đơn sang "Đã thanh toán". Trong MỘT transaction (đơn bị khóa): ghi thông tin thanh toán, giữ hàng,
- * ghi hoa hồng F1 / F2 vào ví tuyến trên (CommissionEngine), rồi cộng doanh số / kích hoạt / xét lên cấp người mua
+ * ghi hoa hồng giới thiệu (F1) vào ví người giới thiệu (CommissionEngine), rồi cộng doanh số / kích hoạt / xét lên cấp người mua
  * (LevelEngine). Dùng bởi màn hình xác nhận thanh toán ở quản trị và bộ tạo dữ liệu mẫu.
  */
 class OrderPayment
@@ -40,7 +40,7 @@ class OrderPayment
                 "Xác nhận đã thanh toán đơn {$order->code} — GD {$reference}, ".Money::format($payment['paid_amount']).' đ'
                 .($old === Order::STATUS_CANCELLED ? ' (khôi phục đơn đã hủy)' : '').($note ? ". Ghi chú: {$note}" : ''));
 
-            // Step 8: hoa hồng F1 / F2 cho tuyến trên (theo cấp người hưởng lúc này) — trước khi người mua lên cấp
+            // Step 8: hoa hồng giới thiệu F1 (theo cấp người hưởng lúc này) — trước khi người mua lên cấp
             $commissions = CommissionEngine::orderPaid($order);
 
             // Step 7: cộng doanh số cộng dồn của người mua, kích hoạt ở đơn đầu, xét lên cấp

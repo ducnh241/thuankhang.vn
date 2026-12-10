@@ -17,7 +17,8 @@ class CommissionRate extends Model
 {
     public const UPDATED_AT = null;
 
-    public const TIERS = ['F1' => 'F1 (trực tiếp)', 'F2' => 'F2 (gián tiếp)'];
+    /** Chỉ còn tầng F1 (từ 10/12/2026 bỏ F2). Các phiên bản cũ trong bảng vẫn còn dòng F2 — chỉ để lịch sử. */
+    public const TIERS = ['F1' => 'F1 (trực tiếp)'];
 
     protected $fillable = ['level_id', 'tier', 'rate_percent', 'effective_from', 'created_by'];
 

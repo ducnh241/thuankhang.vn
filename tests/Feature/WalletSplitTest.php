@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Requests\Backend\Affiliate\AffiliateSettingRequest;
 use App\Models\AuditLog;
 use App\Models\Commission;
 use App\Models\CommissionRate;
@@ -14,11 +15,11 @@ use App\Models\Product;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WalletTransaction;
-use App\Http\Requests\Backend\Affiliate\AffiliateSettingRequest;
 use App\Support\AffiliateSettings;
 use Database\Seeders\AffiliateConfigSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -41,10 +42,8 @@ class WalletSplitTest extends TestCase
         $this->seed(RoleSeeder::class);
         $this->accountant = User::factory()->create(['group_id' => Group::where('name', 'Kế toán')->value('id')]);
         $this->travel(2)->hours();
-        foreach (['Nhân viên' => [0, 0], 'Cộng tác viên' => [10, 7], 'Đại lý' => [20, 7]] as $name => [$f1, $f2]) {
-            $levelId = Level::where('name', $name)->value('id');
-            CommissionRate::create(['level_id' => $levelId, 'tier' => 'F1', 'rate_percent' => $f1, 'effective_from' => now()->subHour()]);
-            CommissionRate::create(['level_id' => $levelId, 'tier' => 'F2', 'rate_percent' => $f2, 'effective_from' => now()->subHour()]);
+        foreach (['Nhân viên' => 0, 'Cộng tác viên' => 10, 'Đại lý' => 20] as $name => $f1) {
+            CommissionRate::create(['level_id' => Level::where('name', $name)->value('id'), 'tier' => 'F1', 'rate_percent' => $f1, 'effective_from' => now()->subHour()]);
         }
     }
 
@@ -90,17 +89,17 @@ class WalletSplitTest extends TestCase
 
     public function test_owner_example_splits_70_20_10_into_two_wallets_and_tax(): void
     {
-        $f2 = $this->member('Đại lý');
-        $f1 = $this->member('Đại lý', $f2);
+        $upline = $this->member('Đại lý');
+        $f1 = $this->member('Đại lý', $upline);
         $order = $this->order($this->member(null, $f1), [['Sản phẩm A', 2, 5_000_000], ['Sản phẩm B', 1, 2_000_000]]);
         $this->pay($order)->assertSessionHas('success');
 
-        // 12.000.000 × 95% = 11.400.000 → F1 20% = 2.280.000; F2 7% = 798.000
+        // 12.000.000 × 95% = 11.400.000 → F1 20% = 2.280.000; người trên F1 không nhận gì (không còn F2)
         $this->assertSame([2_280_000, 1_596_000, 456_000, 228_000, '20.00', '10.00'], $this->split($order, 'F1'));
-        $this->assertSame([798_000, 558_600, 159_600, 79_800, '20.00', '10.00'], $this->split($order, 'F2'));
+        $this->assertSame(1, Commission::where('order_id', $order->id)->count());
 
         $this->assertSame([1_596_000, 456_000], [$f1->walletBalance(), $f1->walletBalance(WalletTransaction::WALLET_RECONSUME)]);
-        $this->assertSame([558_600, 159_600], [$f2->walletBalance(), $f2->walletBalance(WalletTransaction::WALLET_RECONSUME)]);
+        $this->assertSame([0, 0], [$upline->walletBalance(), $upline->walletBalance(WalletTransaction::WALLET_RECONSUME)]);
         $this->assertSame([['cash', 'commission', 1_596_000, 1_596_000], ['reconsume', 'commission', 456_000, 456_000]],
             WalletTransaction::where('member_id', $f1->id)->orderBy('id')->get()->map(fn ($t) => [$t->wallet, $t->type, $t->amount, $t->balance_after])->all());
 
@@ -172,7 +171,7 @@ class WalletSplitTest extends TestCase
         $f1 = $this->member('Đại lý', null, ['activated_at' => '2025-01-01 00:00:00']);
         $buyer = $this->member(null, $f1);
         $at = function (string $date, int $goods) use ($buyer) {
-            $this->travelTo(\Illuminate\Support\Carbon::parse($date));
+            $this->travelTo(Carbon::parse($date));
             $order = $this->order($buyer, [['SP', 1, $goods]]);
             $this->pay($order);
 
@@ -182,7 +181,7 @@ class WalletSplitTest extends TestCase
         $october = $at('2026-10-05 09:00', 2_000_000);       // 380.000
         $lastWeek = $at('2026-11-12 09:00', 1_000_000);      // 190.000 (thứ Năm tuần trước)
         $thisWeek = $at('2026-11-17 09:00', 3_000_000);      // 570.000 (thứ Ba tuần này)
-        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-19 10:00'));
+        $this->travelTo(Carbon::parse('2026-11-19 10:00'));
         $this->actingAs($f1->fresh(), 'member');
 
         // Mặc định tháng này: 2 đơn tháng 11, so với tháng 10
@@ -231,8 +230,7 @@ class WalletSplitTest extends TestCase
         // Dữ liệu cũ: hoa hồng đã cộng 100% vào ví, chưa có thông tin chia
         Setting::put('aff_pit_percent', '0.00');
         Setting::put('aff_reconsume_percent', '0.00');
-        $f2 = $this->member('Đại lý');
-        $f1 = $this->member('Đại lý', $f2);
+        $f1 = $this->member('Đại lý', $this->member('Đại lý'));
         $this->pay($order = $this->order($this->member(null, $f1), [['A', 1, 12_000_000]]));
         $this->pay($this->order($this->member(null, $f1, ['status' => Member::STATUS_ACTIVE]), [['B', 1, 1_000_000]]));
         DB::table('commission_ledger')->update(['reconsume_percent' => null, 'tax_percent' => null, 'cash_amount' => 0, 'reconsume_amount' => 0, 'tax_amount' => 0]);
@@ -246,16 +244,14 @@ class WalletSplitTest extends TestCase
 
         // Kết quả giống hệt đơn mới
         $this->assertSame([2_280_000, 1_596_000, 456_000, 228_000, '20.00', '10.00'], $this->split($order, 'F1'));
-        $this->assertSame([798_000, 558_600, 159_600, 79_800, '20.00', '10.00'], $this->split($order, 'F2'));
         $this->assertSame([1_596_000 + 133_000, 456_000 + 38_000], [$f1->walletBalance(), $f1->walletBalance(WalletTransaction::WALLET_RECONSUME)]);
-        $this->assertSame([558_600 + 46_550, 159_600 + 13_300], [$f2->walletBalance(), $f2->walletBalance(WalletTransaction::WALLET_RECONSUME)]);
         $this->assertSame(1_729_000, WalletTransaction::where('member_id', $f1->id)->where('wallet', 'cash')->latest('id')->value('balance_after'));
 
         // Chỉ ghi thêm: bút toán cũ còn nguyên; mỗi dòng thêm 1 bút toán trừ ví rút + 1 bút toán cộng ví tái tiêu dùng
         $this->assertSame($oldTransactions, WalletTransaction::whereIn('id', array_column($oldTransactions, 'id'))->orderBy('id')->get()->toArray());
-        $this->assertSame([4, 4], [WalletTransaction::where('type', 'split')->count(), WalletTransaction::where('wallet', 'reconsume')->count()]);
+        $this->assertSame([2, 2], [WalletTransaction::where('type', 'split')->count(), WalletTransaction::where('wallet', 'reconsume')->count()]);
         $this->assertSame(-(456_000 + 228_000), WalletTransaction::where('type', 'split')->where('member_id', $f1->id)->orderBy('id')->value('amount'));
-        $this->assertTrue(AuditLog::where('auditable_type', Commission::class)->where('description', 'like', 'Chia lại 4 dòng hoa hồng cũ%')->exists());
+        $this->assertTrue(AuditLog::where('auditable_type', Commission::class)->where('description', 'like', 'Chia lại 2 dòng hoa hồng cũ%')->exists());
 
         // Chạy lại không chia hai lần
         $count = WalletTransaction::count();

@@ -11,8 +11,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
 
 /**
- * Lưu phiên bản ma trận hoa hồng mới (A3): tỉ lệ 0–100 (2 số lẻ) cho mọi cấp hưởng × F1/F2, giờ hiệu lực từ bây
- * giờ trở đi. F1 + F2 của một cấp vượt ngưỡng cảnh báo (tham số chung) thì phải tích xác nhận.
+ * Lưu phiên bản tỉ lệ hoa hồng mới (A3): tỉ lệ F1 0–100 (2 số lẻ) cho mọi cấp hưởng (từ 10/12/2026 không còn F2), giờ
+ * hiệu lực từ bây giờ trở đi. Tỉ lệ của một cấp vượt ngưỡng cảnh báo (tham số chung) thì phải tích xác nhận.
  */
 class CommissionRateRequest extends FormRequest
 {
@@ -75,7 +75,7 @@ class CommissionRateRequest extends FormRequest
             }
 
             if ($over && ! $this->boolean('confirm_over')) {
-                $validator->errors()->add('confirm_over', 'F1 + F2 vượt ngưỡng '.Percent::format($warning).'% ở: '.implode(', ', $over).'. Tích xác nhận để lưu.');
+                $validator->errors()->add('confirm_over', 'Tỉ lệ hoa hồng vượt ngưỡng '.Percent::format($warning).'% ở: '.implode(', ', $over).'. Tích xác nhận để lưu.');
             }
         }];
     }
