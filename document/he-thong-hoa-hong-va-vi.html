@@ -446,6 +446,8 @@
         <tr><td>Nạp tiền</td><td>—</td><td>+ số thực nhận</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Kế toán xác nhận</td></tr>
         <tr><td>Chuyển cho người khác</td><td>—</td><td>− (người chuyển) / + (người nhận)</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Không (cần KYC + mật khẩu)</td></tr>
         <tr><td>Chuyển ví rút → tái tiêu dùng</td><td>−</td><td>+</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Không</td></tr>
+        <tr><td>Thưởng tháng (nhóm nhỏ)</td><td>+ 100%</td><td>—</td><td>—</td><td>—</td><td>Kế toán duyệt (từ ngày 1 tháng sau)</td></tr>
+        <tr><td>Thưởng cuối năm (nhóm nhỏ cả năm)</td><td>+ ≈70%</td><td>+ 20%</td><td>—</td><td>—</td><td>Kế toán duyệt (từ 01/01 năm sau)</td></tr>
       </table></div>
       <h3>Tên loại giao dịch trong lịch sử ví</h3>
       <div class="table-wrap"><table>
@@ -458,6 +460,8 @@
         <tr><td>Chuyển tiền đi / Nhận tiền chuyển</td><td>Tái tiêu dùng</td><td>− / +</td><td>Tên + mã giới thiệu bên kia</td></tr>
         <tr><td>Chuyển sang ví tái tiêu dùng / Chuyển từ ví rút tiền</td><td>Rút tiền / Tái tiêu dùng</td><td>− / +</td><td>—</td></tr>
         <tr><td>Đồng chia</td><td>Tái tiêu dùng</td><td>+</td><td>Tháng + nhóm (cấp); cộng khi kế toán duyệt ngày 1–5 tháng sau — xem màn hình Quản trị → Profit sharing</td></tr>
+        <tr><td>Thưởng tháng</td><td>Rút tiền</td><td>+</td><td>Tháng, nhóm nhỏ × %; cộng khi kế toán duyệt — Quản trị → KPI bonus</td></tr>
+        <tr><td>Thưởng cuối năm</td><td>Rút tiền / Tái tiêu dùng</td><td>+</td><td>Năm, nhóm nhỏ cả năm × %; chia như hoa hồng (đã trừ 10% thuế); cộng khi kế toán duyệt — Quản trị → KPI bonus</td></tr>
       </table></div>
     </section>
 
@@ -474,8 +478,9 @@
         <tr><td>Lệnh nạp, ảnh bill, mã giao dịch, số thực nhận, lịch sử xử lý</td><td>Wallet top-ups → mở lệnh</td><td>Nạp ví tái tiêu dùng</td></tr>
         <tr><td>Doanh số cộng dồn, cấp hiện tại, lịch sử lên cấp</td><td>Members → mở thành viên</td><td>Thành viên</td></tr>
         <tr><td>Trạng thái KYC (điều kiện chuyển tiền)</td><td>KYC</td><td>KYC</td></tr>
+        <tr><td>Thưởng tháng / cuối năm: hai nhánh, nhóm nhỏ, F1, bậc, ai trong nhánh góp bao nhiêu; duyệt cộng ví</td><td>KPI bonus → chọn tháng / năm → <em>Cách tính</em></td><td>Thưởng KPI (xem) / Duyệt bảng thưởng</td></tr>
         <tr><td>Ai đã làm gì, lúc nào</td><td>Audit log (nhật ký hệ thống)</td><td>Nhật ký hệ thống</td></tr>
-        <tr><td>Mốc cấp, bảng tỉ lệ, phí doanh nghiệp, % tái tiêu dùng, % thuế, hạn thanh toán</td><td>Configuration → Levels / Commission rates / Parameters</td><td>Theo từng mục cấu hình</td></tr>
+        <tr><td>Mốc cấp, bảng tỉ lệ, phí doanh nghiệp, % tái tiêu dùng, % thuế, hạn thanh toán</td><td>Configuration → Levels / Commission rates / KPI tiers / Parameters</td><td>Theo từng mục cấu hình</td></tr>
         <tr><td>Tài khoản ngân hàng + QR công ty hiện cho thành viên</td><td>Settings → tab <em>Thanh toán</em></td><td>Cài đặt website</td></tr>
       </table></div>
       <p>Phía thành viên: <em>Tài khoản → Ví</em> (số dư hai ví, lịch sử hoa hồng có chi tiết cách tính từng dòng) và <em>Lịch sử giao dịch ví</em> (mọi dòng cộng / trừ, lọc theo ví).</p>
@@ -521,10 +526,9 @@
 
     <!-- 12 -->
     <section id="chua-co">
-      <h2>12. Chưa có trong hệ thống (tính đến 21/11/2026)</h2>
+      <h2>12. Chưa có trong hệ thống (tính đến 10/12/2026)</h2>
       <ul>
         <li><strong>Rút tiền</strong> từ ví rút tiền về ngân hàng (quy định đã chốt: tối thiểu 500.000 đ, cần KYC).</li>
-        <li><strong>Thưởng tháng / thưởng cuối năm theo doanh số nhóm nhỏ</strong>: đã chốt quy tắc (xem <code>document/dong-chia-va-thuong-nam.html</code>), chưa tính tiền và chưa cộng ví.</li>
         <li>Hủy / hoàn tiền đơn đã thanh toán, thu hồi hoa hồng.</li>
         <li>Điều chỉnh số dư ví tay trong quản trị.</li>
         <li>Tự động xác nhận chuyển khoản qua webhook ngân hàng (hiện kế toán xác nhận tay).</li>

@@ -122,18 +122,18 @@
   <main>
     <header class="doc">
       <h1>Đồng chia, thưởng tháng &amp; thưởng cuối năm</h1>
-      <p><strong>Bản đã chốt</strong> — chủ dự án xác nhận ngày 24/11/2026. <strong>Đồng chia đã lập trình (25/11/2026)</strong>: Quản trị → Profit sharing; thưởng tháng và thưởng cuối năm chưa lập trình.</p>
+      <p><strong>Bản đã chốt</strong> — chủ dự án xác nhận ngày 24/11/2026, cập nhật 10/12/2026. <strong>Đồng chia đã lập trình (25/11/2026)</strong>: Quản trị → Profit sharing. <strong>Thưởng tháng và thưởng cuối năm đã lập trình (10/12/2026)</strong>: Quản trị → KPI bonus (bảng tính) và Configuration → KPI tiers (bậc thưởng tháng + năm).</p>
       <p>Chỗ in nghiêng là đề xuất của bên kỹ thuật mà chủ dự án không sửa, coi như đã chốt.</p>
     </header>
 
     <section id="tong-quan">
       <h2>1. Tổng quan</h2>
-      <p>Ngoài hoa hồng giới thiệu F1 (đang chạy; từ 10/12/2026 đã bỏ F2), hệ thống sẽ có thêm 3 khoản:</p>
+      <p>Ngoài hoa hồng giới thiệu F1 (đang chạy; từ 10/12/2026 đã bỏ F2), hệ thống có thêm 3 khoản (đều đã lập trình):</p>
       <div class="table-wrap"><table>
         <tr><th>Khoản</th><th>Ai được nhận</th><th>Tính trên</th><th>Kỳ</th><th>Vào ví</th></tr>
         <tr><td><strong>Đồng chia</strong></td><td>Tối đa 100 người mỗi nhóm (mỗi cấp có mốc là một nhóm)</td><td>5% × (tổng tiền các đơn vào gói của nhóm <strong>thanh toán trong tháng</strong> − 5% phí DN), chia đều</td><td>Tháng</td><td>Ví tái tiêu dùng</td></tr>
         <tr><td><strong>Thưởng tháng</strong></td><td>Người đạt bậc KPI, đủ số F1 tối thiểu</td><td>Doanh số nhóm nhỏ của tháng × % theo bậc</td><td>Tháng</td><td>100% ví rút tiền</td></tr>
-        <tr><td><strong>Thưởng cuối năm</strong></td><td>Người có nhóm nhỏ cả năm từ 1 tỷ</td><td>Doanh số nhóm nhỏ của năm × 1% / 2% / 3%</td><td>Năm</td><td>70% ví rút · 20% ví tái tiêu dùng · 10% thuế TNCN</td></tr>
+        <tr><td><strong>Thưởng cuối năm</strong></td><td>Người có nhóm nhỏ cả năm từ 1 tỷ</td><td>Doanh số nhóm nhỏ cả năm (tính một lần) × 1% / 2% / 3%</td><td>Năm</td><td>70% ví rút · 20% ví tái tiêu dùng · 10% thuế TNCN</td></tr>
       </table></div>
     </section>
 
@@ -202,9 +202,10 @@
       <h2>3. Doanh số nhóm nhỏ (cộng dồn nhánh mạnh)</h2>
       <p>Dùng cho cả thưởng tháng và thưởng cuối năm. Mỗi thành viên có hai nhánh trong cây nhị phân: Nhánh A và Nhánh B.</p>
       <ol class="steps">
-        <li>Doanh số mỗi nhánh trong kỳ = phần còn lại chuyển sang từ kỳ trước + tiền hàng các đơn đã thanh toán trong kỳ của mọi người trong nhánh.</li>
+        <li><strong>Doanh số một nhánh</strong> = tiền hàng các đơn đã thanh toán trong kỳ của <strong>mọi người</strong> trong nhánh đó — cộng dồn từ người dưới cùng lên tới vị trí của thành viên. Đơn của chính thành viên không tính vào nhánh nào của họ. Tiền hàng tính nguyên giá bán, không trừ 5% phí DN, không gồm ship; kỳ tính theo thời điểm đơn được xác nhận thanh toán.</li>
         <li><strong>Nhóm nhỏ</strong> = nhánh có doanh số thấp hơn. Thưởng tính trên số này.</li>
-        <li>Sang kỳ sau: <strong>nhánh nhỏ về 0</strong>; <strong>nhánh lớn giữ phần chênh lệch</strong> (nhánh lớn − nhánh nhỏ) cộng với doanh số kỳ mới.</li>
+        <li><strong>Thưởng tháng</strong>: mỗi nhánh = phần chuyển sang từ tháng trước + doanh số mới trong tháng. Sang tháng sau: <strong>nhánh nhỏ về 0</strong>; <strong>nhánh lớn giữ phần chênh lệch</strong> (nhánh lớn − nhánh nhỏ). Phần chuyển sang tính liên tục từ tháng có đơn đầu tiên, không phụ thuộc tháng nào đã được duyệt.</li>
+        <li><strong>Thưởng cuối năm</strong>: cộng doanh số <strong>cả năm</strong> của từng nhánh rồi lấy nhánh thấp hơn — tính một lần, không dùng phần chuyển sang của thưởng tháng và không chuyển sang năm sau (xem mục 5).</li>
       </ol>
       <div class="table-wrap"><table>
         <tr><th>Tháng</th><th class="num">Nhánh A</th><th class="num">Nhánh B</th><th class="num">Nhóm nhỏ (tính thưởng)</th><th class="num">Chuyển sang tháng sau</th></tr>
@@ -212,11 +213,12 @@
         <tr><td>Tháng 2 (mới: A 40tr, B 10tr)</td><td class="num">0 + 40tr = 40tr</td><td class="num">20tr + 10tr = 30tr</td><td class="num"><strong>30tr</strong></td><td class="num">A 10tr · B 0</td></tr>
       </table></div>
       <p>Đã chốt: thưởng tính trên <strong>nhánh nhỏ</strong> (ví dụ tháng 1 là 50tr), nhánh lớn giữ phần chênh lệch 20tr sang tháng sau.</p>
+      <div class="note"><strong>Ví dụ cộng dồn từ dưới lên</strong>Thành viên X: Nhánh A do người A1 đứng đầu, dưới A1 là A2 (tầng 2). Trong tháng A1 mua 14,9tr, A2 mua 15tr → Nhánh A của X = 29,9tr (đơn ở tầng 2 vẫn cộng lên). Nhánh B có B1 14,9tr, các tầng dưới B2, B3, B4 mỗi người 15tr, thêm vài đơn nhỏ 135.000 đ → Nhánh B = 60,035tr. Nhóm nhỏ của X = 29,9tr (Nhánh A); Nhánh B giữ 30,135tr sang tháng sau.</div>
     </section>
 
     <section id="thuong-thang">
       <h2>4. Thưởng tháng</h2>
-      <p>Theo bảng bậc ở <strong>Affiliate → Configuration → KPI tiers</strong> (cấu hình hiện tại):</p>
+      <p>Theo bảng "Bậc thưởng tháng" ở <strong>Configuration → KPI tiers</strong> (cấu hình hiện tại):</p>
       <div class="table-wrap"><table>
         <tr><th>Doanh số nhóm nhỏ của tháng</th><th class="num">Thưởng</th><th class="num">F1 tối thiểu</th></tr>
         <tr><td>Từ 10.000.000 đ đến dưới 100.000.000 đ</td><td class="num">3%</td><td class="num">5</td></tr>
@@ -227,13 +229,21 @@
       <ul>
         <li>% áp lên <strong>toàn bộ</strong> doanh số nhóm nhỏ theo bậc đạt được (không lũy tiến). Ví dụ nhóm nhỏ 150tr → 5% × 150tr = <strong>7.500.000 đ</strong>.</li>
         <li>Nhận <strong>đủ 100% vào ví rút tiền</strong> (không chia ví tái tiêu dùng, không trừ thuế).</li>
-        <li><em>Doanh số tính theo tiền hàng nguyên giá (không trừ 5% phí DN); 5 F1 tối thiểu là 5 F1 đã kích hoạt; người nhận phải đã kích hoạt và không bị khóa; trả ngày 10 (đang cấu hình) qua bước kế toán duyệt.</em></li>
+        <li><em>Doanh số tính theo tiền hàng nguyên giá (không trừ 5% phí DN); 5 F1 tối thiểu là 5 F1 (người do thành viên giới thiệu trực tiếp) đã kích hoạt trước khi hết tháng; người nhận phải đã kích hoạt trước khi hết tháng và không bị khóa.</em></li>
         <li>Tháng không đạt bậc nào (dưới 10tr hoặc chưa đủ 5 F1): hai nhánh vẫn được đối trừ và chuyển sang như bình thường.</li>
+        <li><strong>Chi trả</strong>: hệ thống chỉ tính, không tự cộng ví. Từ <strong>ngày 1 tháng sau</strong> kế toán mở bảng tháng ở Quản trị → KPI bonus, đối soát rồi bấm <strong>Duyệt</strong> — lúc đó mới cộng ví. <strong>Không có hạn chót duyệt.</strong> "Ngày trả thưởng" trong cấu hình (đang là ngày 10) chỉ là ngày dự kiến để báo thành viên.</li>
       </ul>
+      <div class="calc">
+        <div><span>Ví dụ: Nhánh A 30tr, Nhánh B 12tr, có 5 F1 đã kích hoạt</span><span></span></div>
+        <div><span>Nhóm nhỏ = min(30tr, 12tr)</span><span>12.000.000 đ → bậc 3%</span></div>
+        <div><span>Thưởng tháng = 12.000.000 × 3% → 100% ví rút tiền</span><span>360.000 đ</span></div>
+        <div class="total"><span>Chuyển sang tháng sau</span><span>Nhánh A 18tr · Nhánh B 0</span></div>
+      </div>
     </section>
 
     <section id="thuong-nam">
       <h2>5. Thưởng cuối năm</h2>
+      <p>Theo bảng "Bậc thưởng cuối năm" ở <strong>Configuration → KPI tiers</strong> (cấu hình được; mặc định):</p>
       <div class="table-wrap"><table>
         <tr><th>Doanh số nhóm nhỏ của năm</th><th class="num">Thưởng</th></tr>
         <tr><td>Từ 1 tỷ đến dưới 3 tỷ</td><td class="num">1%</td></tr>
@@ -241,13 +251,14 @@
         <tr><td>Từ 5 tỷ</td><td class="num">3%</td></tr>
       </table></div>
       <ul>
-        <li>% áp lên toàn bộ số theo bậc đạt được.</li>
-        <li>Chia <strong>70% ví rút tiền, 20% ví tái tiêu dùng, 10% thuế TNCN</strong>.</li>
-        <li>Doanh số nhóm nhỏ của năm = <strong>cộng doanh số nhóm nhỏ của 12 tháng</strong> trong năm (mỗi tháng đã đối trừ như mục 3).</li>
-        <li><em>Năm dương lịch; chốt 31/12, kế toán duyệt và cộng ví trong 01–05/01.</em></li>
+        <li>% áp lên toàn bộ số theo bậc đạt được (không lũy tiến).</li>
+        <li>Doanh số nhóm nhỏ của năm (chốt lại 10/12/2026): <strong>cộng doanh số cả năm (01/01 – 31/12) của Nhánh A và của Nhánh B, lấy nhánh thấp hơn — tính một lần</strong>. Không cộng nhóm nhỏ của 12 tháng, không dùng phần chuyển sang của thưởng tháng, không chuyển sang năm sau.</li>
+        <li><strong>Không cần F1 tối thiểu.</strong> Người nhận phải đã kích hoạt trước khi hết năm và không bị khóa.</li>
+        <li>Chia <strong>70% ví rút tiền, 20% ví tái tiêu dùng, 10% thuế TNCN</strong> (theo tỉ lệ chia hoa hồng trong Tham số chung).</li>
+        <li><strong>Chi trả</strong>: từ <strong>01/01 năm sau</strong> kế toán duyệt ở Quản trị → KPI bonus → Năm; duyệt mới cộng ví; không có hạn chót.</li>
       </ul>
       <div class="calc">
-        <div><span>Ví dụ: nhóm nhỏ cả năm</span><span>4.000.000.000 đ → bậc 2%</span></div>
+        <div><span>Ví dụ: cả năm Nhánh A 6 tỷ, Nhánh B 4 tỷ → nhóm nhỏ</span><span>4.000.000.000 đ → bậc 2%</span></div>
         <div><span>Thưởng cuối năm</span><span>80.000.000 đ</span></div>
         <div><span>→ Ví rút tiền 70%</span><span>56.000.000 đ</span></div>
         <div><span>→ Ví tái tiêu dùng 20%</span><span>16.000.000 đ</span></div>
@@ -261,9 +272,10 @@
         <tr><th>Khoản</th><th class="num">Ví rút tiền</th><th class="num">Ví tái tiêu dùng</th><th class="num">Thuế TNCN</th></tr>
         <tr><td>Hoa hồng F1 (đang chạy)</td><td class="num">70%</td><td class="num">20%</td><td class="num">10%</td></tr>
         <tr><td>Đồng chia</td><td class="num">—</td><td class="num">100%</td><td class="num">—</td></tr>
-        <tr><td>Thưởng tháng</td><td class="num">100%</td><td class="num">—</td><td class="num">—</td></tr>
-        <tr><td>Thưởng cuối năm</td><td class="num">70%</td><td class="num">20%</td><td class="num">10%</td></tr>
+        <tr><td>Thưởng tháng (khi kế toán duyệt)</td><td class="num">100%</td><td class="num">—</td><td class="num">—</td></tr>
+        <tr><td>Thưởng cuối năm (khi kế toán duyệt)</td><td class="num">70%</td><td class="num">20%</td><td class="num">10%</td></tr>
       </table></div>
+      <p>Trong lịch sử ví của thành viên, hai khoản thưởng hiện là "Thưởng tháng" và "Thưởng cuối năm".</p>
     </section>
 
     <section id="con-mo">
@@ -275,28 +287,31 @@
         <div><span>Quỹ = 15.000.000 × 95% × 5%</span><span>712.500 đ</span></div>
         <div class="total"><span>Chia đều 85 người</span><span>8.382 đ / người</span></div>
       </div>
-      <div class="note"><strong>Hệ quả cần biết khi giải đáp thành viên</strong>Số tiền mỗi người nhận mỗi tháng thay đổi theo doanh số gói mới của cả nhóm và số người trong nhóm. Nhóm đông mà ít đơn mới thì mỗi người nhận ít và sẽ mất nhiều tháng mới đủ mức ra (3tr / 15tr / 150tr / 300tr).</div>
+      <div class="note"><strong>Hệ quả cần biết khi giải đáp thành viên</strong>Số tiền mỗi người nhận mỗi tháng thay đổi theo doanh số gói mới của cả nhóm và số người trong nhóm. Nhóm đông mà ít đơn mới thì mỗi người nhận ít và sẽ mất nhiều tháng mới đủ mức ra (1tr / 3tr / 15tr / 100tr).</div>
     </section>
 
     <section id="da-chot">
-      <h2>8. Tóm tắt các điểm đã chốt (24/11/2026)</h2>
+      <h2>8. Tóm tắt các điểm đã chốt (24/11/2026, cập nhật 10/12/2026)</h2>
       <ul>
         <li>Nhóm đồng chia theo các cấp ở trang Levels; vào nhóm bằng <strong>một đơn đủ mốc</strong>, không cộng dồn.</li>
         <li>Quỹ mỗi nhóm = 5% × (tổng tiền các đơn vào gói thanh toán trong tháng − 5% phí DN), chia đều; quá 100 người mới lấy top 100; nhận đủ mức của nhóm thì ra, người sau vào thay; lặp lại hằng tháng.</li>
         <li>Top 100 xếp theo thời điểm đơn vào gói được thanh toán (kế toán xác nhận).</li>
         <li>Đồng chia chỉ theo tháng, vào ví tái tiêu dùng.</li>
         <li>Thưởng tháng nhận đủ 100% vào ví rút tiền; thưởng năm chia 70 / 20 / 10.</li>
-        <li>Nhóm nhỏ tính theo tháng và theo năm; nhánh nhỏ về 0, nhánh lớn giữ phần chênh lệch sang kỳ sau.</li>
+        <li>Nhóm nhỏ tháng: nhánh nhỏ về 0, nhánh lớn giữ phần chênh lệch sang tháng sau. Nhóm nhỏ năm: cộng cả năm từng nhánh, lấy nhánh thấp hơn, tính một lần.</li>
         <li>% thưởng áp lên toàn bộ số tiền theo bậc đạt được.</li>
         <li>Cấp "Khách hàng" không phải nhóm đồng chia; chỉ từ Cộng tác viên trở lên.</li>
         <li>Thưởng nhóm nhỏ tính trên nhánh nhỏ; nhánh lớn giữ phần chênh lệch.</li>
         <li>Đơn vào gói trả bằng ví tái tiêu dùng vẫn được vào nhóm.</li>
-        <li>Nhóm nhỏ của năm = cộng nhóm nhỏ của 12 tháng; tháng không đạt bậc thưởng vẫn đối trừ hai nhánh.</li>
+        <li><s>Nhóm nhỏ của năm = cộng nhóm nhỏ của 12 tháng</s> → đổi 10/12/2026: nhóm nhỏ cả năm tính một lần. Tháng không đạt bậc thưởng vẫn đối trừ hai nhánh.</li>
+        <li>Doanh số nhánh cộng dồn từ người dưới cùng lên tới vị trí của thành viên (10/12/2026).</li>
+        <li>Thưởng tháng / năm chỉ tính và hiện ở trang quản trị; <strong>chỉ cộng ví khi kế toán bấm Duyệt</strong>, duyệt từ ngày 1 kỳ sau, không hạn chót (10/12/2026).</li>
+        <li>Thưởng cuối năm không cần F1 tối thiểu (10/12/2026).</li>
         <li>Các đề xuất khác chủ dự án không sửa được giữ nguyên (phần in nghiêng ở các mục trên).</li>
       </ul>
     </section>
 
-    <p class="footer">Bản đã chốt 24/11/2026 — làm cơ sở lập trình đồng chia, thưởng tháng, thưởng cuối năm.</p>
+    <p class="footer">Bản đã chốt 24/11/2026, cập nhật 10/12/2026 — đồng chia, thưởng tháng, thưởng cuối năm đều đã lập trình.</p>
   </main>
 </div>
 </body>
