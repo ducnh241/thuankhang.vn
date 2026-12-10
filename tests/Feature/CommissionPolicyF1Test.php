@@ -9,10 +9,12 @@ use App\Models\Group;
 use App\Models\Level;
 use App\Models\Member;
 use App\Models\Order;
+use App\Models\ProfitSharePeriod;
 use App\Models\User;
 use App\Models\WalletTransaction;
 use App\Services\CommissionEngine;
 use App\Services\ProfitShare;
+use App\Support\AffiliateSettings;
 use Database\Seeders\AffiliateConfigSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -180,6 +182,51 @@ class CommissionPolicyF1Test extends TestCase
         $this->applyPolicy();
         $this->assertSame([$rates, 4], [CommissionRate::count(), DB::table('level_histories')->whereNull('order_id')->count()]);
         $this->assertSame($bandsBefore, collect(ProfitShare::bands())->map(fn ($band) => [$band['level']->name, $band['min'], $band['max'], $band['cap']])->all());
+    }
+
+    private const BANDS_MIGRATION = 'migrations/2026_12_10_000002_profit_share_new_bands.php';
+
+    private function bandRows(): array
+    {
+        return collect(ProfitShare::bands())->map(fn ($band) => [$band['level']->name, $band['min'], $band['max'], $band['cap']])->all();
+    }
+
+    public function test_profit_share_follows_new_thresholds_and_opens_the_collaborator_group(): void
+    {
+        $this->liveData();
+        $this->applyPolicy();
+        $this->assertSame(3_000_000, AffiliateSettings::get('profit_share_min_amount'));
+
+        $this->assertTrue((require database_path(self::BANDS_MIGRATION))->apply());
+
+        // Nhóm theo mốc cấp mới, có nhóm Cộng tác viên 1tr (mốc gói nhỏ nhất 3tr → 1tr); "Nhân viên" (1 đ) không chia
+        $this->assertNull(DB::table('settings')->where('key', ProfitShare::FROZEN_BANDS_KEY)->value('value'));
+        $this->assertSame(1_000_000, AffiliateSettings::get('profit_share_min_amount'));
+        $this->assertSame([['Cộng tác viên', 1_000_000, 3_000_000, 1_000_000], ['Đại lý', 3_000_000, 15_000_000, 3_000_000],
+            ['VP tỉnh cấp 1', 15_000_000, 100_000_000, 15_000_000], ['VP tỉnh cấp 2', 100_000_000, null, 100_000_000]], $this->bandRows());
+        $this->assertTrue(AuditLog::where('auditable_type', Level::class)->where('description', 'like', 'Đồng chia theo mốc cấp mới (mở nhóm Cộng tác viên): Cộng tác viên 1.000.000%')->exists());
+
+        // Chạy lại: không làm gì
+        $this->assertFalse((require database_path(self::BANDS_MIGRATION))->apply());
+        $this->assertSame(1_000_000, AffiliateSettings::get('profit_share_min_amount'));
+    }
+
+    public function test_profit_share_bands_stay_frozen_when_a_month_was_already_approved_or_min_amount_was_customised(): void
+    {
+        $this->applyPolicy();
+        $frozen = $this->bandRows();
+        ProfitSharePeriod::create(['period' => '2026-11', 'fee_percent' => '5.00', 'share_percent' => '5.00', 'slots' => 100, 'order_total' => 0,
+            'pool_total' => 0, 'distributed_total' => 0, 'paid_count' => 0, 'fingerprint' => str_repeat('0', 64), 'approved_at' => now()]);
+
+        $this->assertFalse((require database_path(self::BANDS_MIGRATION))->apply());
+        $this->assertSame($frozen, $this->bandRows());
+
+        // Quản trị đã tự đặt mốc gói nhỏ nhất khác 3tr: bỏ nhóm cũ nhưng giữ mốc đã đặt
+        ProfitSharePeriod::query()->delete();
+        AffiliateSettings::save(['profit_share_min_amount' => 3_000_001]);
+        $this->assertTrue((require database_path(self::BANDS_MIGRATION))->apply());
+        $this->assertSame(3_000_001, AffiliateSettings::get('profit_share_min_amount'));
+        $this->assertSame([['VP tỉnh cấp 1', 15_000_000, 100_000_000, 15_000_000], ['VP tỉnh cấp 2', 100_000_000, null, 100_000_000]], $this->bandRows());
     }
 
     public function test_migration_stops_without_changes_when_thresholds_are_unexpected(): void
