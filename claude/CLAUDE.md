@@ -231,7 +231,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   số dư ≥ tổng đơn (không trả nửa ví nửa chuyển khoản; thiếu thì hiện "Còn thiếu … đ" + link nạp). Cùng transaction tạo đơn:
   trừ ví (`Wallet::payOrder`) rồi `OrderPayment::confirm()` với mã giao dịch tự sinh `VI-<mã đơn>`, `confirmed_by` NULL →
   đơn **sang thẳng "Đã thanh toán"**, không cần kế toán, `expires_at` NULL. **Tính như đơn thường**: kích hoạt, doanh số /
-  lên cấp, hoa hồng F1 / F2. `orders.payment_method` = `transfer` | `wallet` (`Order::PAYMENT_METHODS`). Đơn trả bằng ví
+  lên cấp, hoa hồng F1. `orders.payment_method` = `transfer` | `wallet` (`Order::PAYMENT_METHODS`). Đơn trả bằng ví
   không bị giới hạn `MAX_OPEN_UNPAID` (đủ 3 đơn chưa thanh toán vẫn vào được checkout nếu ví đủ, ô chuyển khoản bị khóa).
   Kế toán không nhập tay được mã giao dịch bắt đầu bằng `VI-`. Thông báo "đơn mới" ghi rõ đã thanh toán bằng ví.
 - **Chuyển ví cho thành viên khác** (`/tai-khoan/vi/chuyen-tien`, `Frontend\WalletActionController`): theo **mã giới thiệu**
@@ -338,7 +338,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   với kết quả engine tính lúc thanh toán.
 
 ## Cây nhị phân + mặt trời (16/11/2026 — đã có xếp cây; CHƯA tính thưởng nhóm)
-- Mô hình: kết hợp **hệ mặt trời** (cây giới thiệu `members.referrer_id`: hoa hồng F1 / F2 theo người giới thiệu) và **hệ nhị
+- Mô hình: kết hợp **hệ mặt trời** (cây giới thiệu `members.referrer_id`: hoa hồng F1 theo người giới thiệu — F2 bỏ từ 10/12/2026) và **hệ nhị
   phân** (cây vị trí: mỗi người tối đa 2 nhánh trái / phải; "bậc thưởng nhóm" sẽ tính theo **nhánh yếu hơn**).
 - **Ông tổng** (gốc cây chính) = thành viên có mã ở Tham số chung → "Mã giới thiệu của ông tổng" (`root_member_code`; live:
   Nguyen văn trung, mã `U4SNA69`); chưa cấu hình thì là người không có người giới thiệu đăng ký sớm nhất
@@ -559,7 +559,7 @@ Xác nhận thanh toán (admin, quyền `order/confirm_payment` — mặc địn
   và **số tiền thực nhận** (`paid_amount`, không được thấp hơn tổng đơn; chuyển thiếu → giữ chờ khách chuyển bù). Lưu
   `paid_at`, `confirmed_by`, `payment_note`. Chuyển thừa: ghi nhận, hiện tag "Thừa … đ" ở chi tiết đơn.
 - Việc kèm theo khi sang `paid` (Step 7–8, TODO trong `OrderController::confirmPayment`): kích hoạt tài khoản, cộng doanh số /
-  lên cấp, ghi hoa hồng F1 / F2 — cùng transaction.
+  lên cấp, ghi hoa hồng F1 — cùng transaction.
 - Nhóm quyền đã tạo trên DB trước thay đổi này phải tick thêm quyền `order/confirm_payment` (RoleSeeder không ghi đè).
 
 ## Bảo mật (rà soát 15/11/2026 — nhánh `security/hardening`)
