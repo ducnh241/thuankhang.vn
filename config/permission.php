@@ -71,7 +71,7 @@ return [
         ],
     ],
     'affiliate_kpi' => [
-        'label' => 'Cấu hình KPI',
+        'label' => 'Cấu hình KPI (tháng + năm)',
         'section' => 'Affiliate – Cấu hình',
         'items' => [
             'edit' => 'Sửa',
@@ -163,6 +163,14 @@ return [
         'section' => 'Tài chính',
         'items' => [
             'approve' => 'Duyệt bảng chia, cộng ví (ngày 1–5 hằng tháng)',
+        ],
+    ],
+    // Thưởng KPI tháng / cuối năm theo doanh số nhóm nhỏ: Xem = bảng tính từng tháng / năm; Duyệt = cộng ví
+    'kpi_bonus' => [
+        'label' => 'Thưởng KPI tháng / năm (xem bảng tính)',
+        'section' => 'Tài chính',
+        'items' => [
+            'approve' => 'Duyệt bảng thưởng, cộng ví',
         ],
     ],
     'withdrawal' => [

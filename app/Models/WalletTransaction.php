@@ -14,7 +14,8 @@ use LogicException;
  * đơn cũ theo bảng mới — lệnh commissions:recalculate), split (chia lại hoa hồng cũ đã cộng 100% trước 19/11/2026); từ 21/11/2026 ví tái
  * tiêu dùng dùng được (App\Services\Wallet): purchase (trừ ví khi mua hàng — order_id), transfer_out / transfer_in (chuyển ví
  * cho thành viên khác — counterpart_id), topup (nạp tiền đã được kế toán xác nhận — topup_id), convert (chuyển từ ví rút
- * tiền sang ví tái tiêu dùng: một bút toán trừ ví rút + một bút toán cộng ví tái tiêu dùng). Rút tiền làm ở Step 9.
+ * tiền sang ví tái tiêu dùng: một bút toán trừ ví rút + một bút toán cộng ví tái tiêu dùng), profit_share (đồng chia), kpi_month /
+ * kpi_year (thưởng KPI tháng / cuối năm — kpi_bonus_line_id). Rút tiền làm ở Step 9.
  */
 class WalletTransaction extends Model
 {
@@ -39,11 +40,17 @@ class WalletTransaction extends Model
     /** Điều chỉnh khi tính lại hoa hồng đơn cũ theo bảng mới (lệnh commissions:recalculate, 10/12/2026). */
     public const TYPE_COMMISSION_ADJUST = 'commission_adjust';
 
+    /** Thưởng KPI tháng (100% ví rút tiền) / thưởng cuối năm (chia như hoa hồng) — kế toán duyệt (App\Services\KpiBonus). */
+    public const TYPE_KPI_MONTH = 'kpi_month';
+
+    public const TYPE_KPI_YEAR = 'kpi_year';
+
     public const TYPES = [
         self::TYPE_COMMISSION => 'Hoa hồng', self::TYPE_SPLIT => 'Chia lại hoa hồng cũ',
         self::TYPE_PURCHASE => 'Thanh toán đơn hàng', self::TYPE_TRANSFER_OUT => 'Chuyển tiền đi',
         self::TYPE_TRANSFER_IN => 'Nhận tiền chuyển', self::TYPE_TOPUP => 'Nạp tiền', self::TYPE_CONVERT => 'Chuyển giữa hai ví',
         self::TYPE_PROFIT_SHARE => 'Đồng chia', self::TYPE_COMMISSION_ADJUST => 'Điều chỉnh hoa hồng (tính lại)',
+        self::TYPE_KPI_MONTH => 'Thưởng tháng', self::TYPE_KPI_YEAR => 'Thưởng cuối năm',
     ];
 
     public const WALLET_CASH = 'cash';
@@ -53,7 +60,7 @@ class WalletTransaction extends Model
     public const WALLETS = [self::WALLET_CASH => 'Ví rút tiền', self::WALLET_RECONSUME => 'Ví tái tiêu dùng'];
 
     protected $fillable = [
-        'member_id', 'wallet', 'type', 'amount', 'balance_after', 'commission_id', 'order_id', 'topup_id', 'counterpart_id', 'profit_share_line_id', 'note', 'created_at',
+        'member_id', 'wallet', 'type', 'amount', 'balance_after', 'commission_id', 'order_id', 'topup_id', 'counterpart_id', 'profit_share_line_id', 'kpi_bonus_line_id', 'note', 'created_at',
     ];
 
     protected function casts(): array

@@ -13,6 +13,7 @@ use App\Http\Controllers\Backend\CategoryController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\FileController;
 use App\Http\Controllers\Backend\GroupController;
+use App\Http\Controllers\Backend\KpiBonusController;
 use App\Http\Controllers\Backend\KycController;
 use App\Http\Controllers\Backend\MemberController;
 use App\Http\Controllers\Backend\MenuController;
@@ -116,6 +117,11 @@ Route::prefix('backend')->group(function () {
         Route::get('profit-share', [ProfitShareController::class, 'index'])->name('profit-share.index')->can('profit_share');
         Route::get('profit-share/{period}', [ProfitShareController::class, 'show'])->name('profit-share.show')->can('profit_share')->where('period', '\d{4}-\d{2}');
         Route::post('profit-share/{period}/approve', [ProfitShareController::class, 'approve'])->name('profit-share.approve')->can('profit_share/approve')->where('period', '\d{4}-\d{2}')->middleware('throttle:10,1');
+
+        // Thưởng KPI tháng / cuối năm (quyền: kpi_bonus, kpi_bonus/approve — Kế toán). {period} = YYYY-MM (tháng) | YYYY (năm)
+        Route::get('kpi-bonus', [KpiBonusController::class, 'index'])->name('kpi-bonus.index')->can('kpi_bonus');
+        Route::get('kpi-bonus/{period}', [KpiBonusController::class, 'show'])->name('kpi-bonus.show')->can('kpi_bonus')->where('period', '\d{4}(-\d{2})?');
+        Route::post('kpi-bonus/{period}/approve', [KpiBonusController::class, 'approve'])->name('kpi-bonus.approve')->can('kpi_bonus/approve')->where('period', '\d{4}(-\d{2})?')->middleware('throttle:10,1');
 
         // Đánh giá sản phẩm (quyền: review, review/moderate)
         Route::get('review', [ProductReviewController::class, 'index'])->name('reviews.index')->can('review');

@@ -314,7 +314,7 @@ class AffiliateConfigTest extends TestCase
     public function test_kpi_tiers_save_and_validate(): void
     {
         $root = $this->root();
-        $this->actingAs($root)->get('/backend/affiliate/kpi')->assertOk()->assertSee('Chưa áp dụng – Phase 2')->assertSee('value="1.000.000.000"', false);
+        $this->actingAs($root)->get('/backend/affiliate/kpi')->assertOk()->assertSee('Bậc thưởng cuối năm')->assertDontSee('Phase 2')->assertSee('value="1.000.000.000"', false);
 
         $tiers = [
             ['min_amount' => '200.000.000', 'max_amount' => '', 'rate_percent' => '6', 'min_f1' => '3'],

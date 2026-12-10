@@ -112,6 +112,13 @@ return [
                     'icon' => 'share-alt',
                 ],
                 [
+                    'label' => 'KPI bonus',
+                    'route' => 'backend.kpi-bonus.index',
+                    'active' => 'backend.kpi-bonus.*',
+                    'can' => 'kpi_bonus',
+                    'icon' => 'thunderbolt',
+                ],
+                [
                     'label' => 'Configuration',
                     'icon' => 'fund',
                     'children' => [

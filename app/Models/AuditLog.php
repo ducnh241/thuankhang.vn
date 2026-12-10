@@ -40,6 +40,7 @@ class AuditLog extends Model
         Level::class => 'Cấp bậc',
         CommissionRate::class => 'Tỉ lệ hoa hồng',
         KpiTier::class => 'Bậc KPI',
+        KpiYearTier::class => 'Bậc KPI năm',
         Product::class => 'Sản phẩm',
         Member::class => 'Thành viên',
         PickupPoint::class => 'Điểm nhận hàng',
@@ -51,10 +52,11 @@ class AuditLog extends Model
         MemberKyc::class => 'Hồ sơ KYC',
         WalletTopup::class => 'Lệnh nạp ví',
         ProfitSharePeriod::class => 'Đồng chia',
+        KpiBonusPeriod::class => 'Thưởng KPI',
     ];
 
     /** Loại trong SUBJECTS nhưng không gắn observer: controller tự ghi một dòng tóm tắt (vd cả phiên bản tỉ lệ). */
-    public const MANUAL_SUBJECTS = [CommissionRate::class, Order::class, ProductReview::class, ApiToken::class, MemberKyc::class, WalletTopup::class, ProfitSharePeriod::class];
+    public const MANUAL_SUBJECTS = [CommissionRate::class, Order::class, ProductReview::class, ApiToken::class, MemberKyc::class, WalletTopup::class, ProfitSharePeriod::class, KpiBonusPeriod::class];
 
     protected $fillable = [
         'user_id', 'user_name', 'action', 'auditable_type', 'auditable_id', 'description', 'changes',

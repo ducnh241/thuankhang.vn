@@ -28,7 +28,7 @@ Nếu đặc tả và file Excel mâu thuẫn, hỏi lại người dùng, khôn
 
 ## Ngoài phạm vi Phase 1 (không code)
 - Đổi trả / hoàn tiền / thu hồi hoa hồng / ví âm.
-- Tính thưởng KPI tháng ("mặt trời + nhị phân") – chỉ làm màn hình cấu hình bậc KPI (3% / 5% / 7% / 9%, tối thiểu 5 F1).
+- (Thưởng KPI tháng / cuối năm: đã làm từ 10/12/2026 — xem mục "Thưởng KPI".)
 - Thanh toán tiền hàng cho VP tỉnh – chỉ có báo cáo đơn theo VP.
 
 ## Giả định đang chờ xác nhận
@@ -283,6 +283,28 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   Trang chi tiết ghi "Chỉ xem" cho người không có quyền duyệt và liệt kê người có quyền duyệt (`ProfitShareController::approvers`,
   Root admin luôn duyệt được, không liệt kê).
 
+## Thưởng KPI tháng + cuối năm (10/12/2026)
+
+- Chủ dự án chốt: thưởng tháng theo **doanh số nhóm nhỏ** (bảng KPI tháng: 10tr 3% · 100tr 5% · 500tr 7% · 1 tỷ 9%, cần 5 F1)
+  → **100% ví rút tiền**; thưởng cuối năm theo nhóm nhỏ: >1 tỷ 1% · >3 tỷ 2% · >5 tỷ 3% → chia như hoa hồng (70% ví rút / 20% ví
+  tái tiêu dùng / 10% thuế). Chỉ tính và hiện ở admin; **chỉ cộng ví khi kế toán bấm Duyệt**.
+- Trả lời câu hỏi (10/12/2026): năm = nhóm nhỏ **cả năm tính một lần** (cộng cả năm từng nhánh, lấy nhánh thấp hơn); tháng =
+  **giữ chênh lệch** (nhánh nhỏ về 0, nhánh lớn mang phần dư sang tháng sau, tháng không đạt bậc vẫn đối trừ; chuỗi tính lại từ
+  tháng có đơn đầu tiên, không phụ thuộc tháng đã duyệt); duyệt **từ ngày 1 kỳ sau, không hạn chót**; năm **không cần F1**.
+- Doanh số nhánh = `goods_amount` đơn đã thanh toán (paid / processing / completed, theo `paid_at`) của mọi người trong nhánh,
+  cộng dồn tới lá, không gồm đơn của chính thành viên. Bậc: "từ" ≤ nhóm nhỏ < "đến", thưởng = % × toàn bộ nhóm nhỏ (floor). F1 =
+  người do họ giới thiệu đã kích hoạt trước hết tháng. Người nhận phải kích hoạt trước hết kỳ và không bị khóa.
+- `App\Services\KpiBonus`: `monthSheets($upTo)` / `yearSheet($year)` / `sheet($period)` tính trực tiếp, `breakdown()` (ai trong nhánh
+  góp bao nhiêu), `approve($period, $fingerprint, $user)` (Cache lock + transaction; lưu `kpi_bonus_periods` / `kpi_bonus_lines` —
+  ảnh chụp, chỉ ghi thêm; bút toán `kpi_month` / `kpi_year` có `kpi_bonus_line_id`). Migration `2026_12_11_000001` (bảng
+  `kpi_year_tiers` + mặc định, 2 bảng ảnh chụp, cột ví, tự tick quyền `kpi_bonus` / `kpi_bonus/approve` cho nhóm đang có
+  `profit_share` / `profit_share/approve`).
+- Quản trị: menu "KPI bonus" `/backend/kpi-bonus` (danh sách tháng + năm), `/backend/kpi-bonus/{YYYY-MM|YYYY}` (cách tính, bậc,
+  từng người: hai nhánh chuyển sang + mới, nhóm nhỏ, F1, bậc, thưởng, chuyển sang; nút "Cách tính" mở chi tiết). Cấu hình bậc năm
+  ở trang KPI (thẻ "Bậc thưởng cuối năm", ô ẩn `year_tiers_form`). Test: `tests/Feature/KpiBonusTest.php`.
+- Số liệu local 10/12/2026: tháng 11 chỉ Nguyen văn trung đạt bậc (nhóm nhỏ 29,9tr → 3%) nhưng mới có 2/5 F1 → chưa thưởng; chưa
+  ai được thưởng tháng 11 / 12 / năm 2026.
+
 ## Dashboard quản trị (25/11/2026 — A1)
 
 - `Backend\DashboardController` + `backend/dashboard.blade.php`, mỗi khối theo quyền: "Việc cần xử lý" (đơn chờ xác nhận
@@ -342,7 +364,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   → `php artisan commissions:backfill --apply`. Đã diễn tập trên bản sao MySQL: dữ liệu cũ y nguyên, kết quả tính bù trùng
   với kết quả engine tính lúc thanh toán.
 
-## Cây nhị phân + mặt trời (16/11/2026 — đã có xếp cây; CHƯA tính thưởng nhóm)
+## Cây nhị phân + mặt trời (16/11/2026 — xếp cây; thưởng nhóm từ 10/12/2026)
 - Mô hình: kết hợp **hệ mặt trời** (cây giới thiệu `members.referrer_id`: hoa hồng F1 theo người giới thiệu — F2 bỏ từ 10/12/2026) và **hệ nhị
   phân** (cây vị trí: mỗi người tối đa 2 nhánh trái / phải; "bậc thưởng nhóm" sẽ tính theo **nhánh yếu hơn**).
 - **Ông tổng** (gốc cây chính) = thành viên có mã ở Tham số chung → "Mã giới thiệu của ông tổng" (`root_member_code`; live:
@@ -387,7 +409,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   Hiển thị PV: 1 PV = 1.000.000 đ, làm tròn xuống, tối đa 2 số lẻ (`App\Support\Pv::format`: 14.155.000 → "14,15").
   Chỉ ghi "Nhóm A" / "Nhóm B" + PV (20/11/2026 chủ dự án bỏ nhãn "Yếu hơn", dòng giải thích và dòng "1 PV = 1.000.000đ"); nhánh trống ghi "Chưa có
   thành viên". Không hiện số người từng nhánh (chủ dự án bỏ 17/11/2026). Test: `tests/Feature/GroupSalesTest.php`.
-- Còn phải hỏi khi làm thưởng nhóm: mốc / kỳ tính / cách trả (bảng KPI tháng hiện có?), cách tính doanh số nhánh yếu.
+- Thưởng nhóm (KPI tháng / năm): xem mục "Thưởng KPI tháng + cuối năm".
   Test: `tests/Feature/BinaryTreeTest.php`.
 
 ## Engine lên cấp – Step 7 (16/11/2026)

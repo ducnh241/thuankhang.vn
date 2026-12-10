@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\CommissionRate;
 use App\Models\KpiTier;
+use App\Models\KpiYearTier;
 use App\Models\Level;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -31,6 +32,9 @@ class AffiliateConfigSeeder extends Seeder
     public const F1_RATES = ['Cộng tác viên' => '10.00', 'Đại lý' => '15.00', 'VP tỉnh cấp 1' => '20.00', 'VP tỉnh cấp 2' => '25.00'];
 
     /** [từ (đ), đến (đ) | null, %, số F1 tối thiểu] — đặc tả mục 2.6. */
+    /** Bậc thưởng cuối năm (doanh số nhóm nhỏ cả năm): [từ, đến (null = không giới hạn), %]. */
+    public const KPI_YEAR_TIERS = [[1_000_000_000, 3_000_000_000, '1.00'], [3_000_000_000, 5_000_000_000, '2.00'], [5_000_000_000, null, '3.00']];
+
     public const KPI_TIERS = [
         [10_000_000, 100_000_000, '3.00', 5],
         [100_000_000, 500_000_000, '5.00', 5],
@@ -62,6 +66,11 @@ class AffiliateConfigSeeder extends Seeder
             if (! KpiTier::exists()) {
                 foreach (self::KPI_TIERS as [$min, $max, $rate, $minF1]) {
                     KpiTier::create(['min_amount' => $min, 'max_amount' => $max, 'rate_percent' => $rate, 'min_f1' => $minF1]);
+                }
+            }
+            if (! KpiYearTier::exists()) {
+                foreach (self::KPI_YEAR_TIERS as [$min, $max, $rate]) {
+                    KpiYearTier::create(['min_amount' => $min, 'max_amount' => $max, 'rate_percent' => $rate]);
                 }
             }
         });
