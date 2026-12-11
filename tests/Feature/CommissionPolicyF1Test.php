@@ -191,7 +191,7 @@ class CommissionPolicyF1Test extends TestCase
         return collect(ProfitShare::bands())->map(fn ($band) => [$band['level']->name, $band['min'], $band['max'], $band['cap']])->all();
     }
 
-    public function test_profit_share_follows_new_thresholds_and_opens_the_collaborator_group(): void
+    public function test_profit_share_follows_new_thresholds_then_drops_the_collaborator_group(): void
     {
         $this->liveData();
         $this->applyPolicy();
@@ -209,6 +209,21 @@ class CommissionPolicyF1Test extends TestCase
         // Chạy lại: không làm gì
         $this->assertFalse((require database_path(self::BANDS_MIGRATION))->apply());
         $this->assertSame(1_000_000, AffiliateSettings::get('profit_share_min_amount'));
+        // 11/12/2026 chủ dự án đổi lại: chỉ tính gói từ 3tr, bỏ nhóm Cộng tác viên
+        $exclude = require database_path('migrations/2026_12_11_000002_profit_share_exclude_collaborator.php');
+        $exclude->up();
+        $this->assertSame(3_000_000, AffiliateSettings::get('profit_share_min_amount'));
+        $this->assertSame([['Đại lý', 3_000_000, 15_000_000, 3_000_000], ['VP tỉnh cấp 1', 15_000_000, 100_000_000, 15_000_000],
+            ['VP tỉnh cấp 2', 100_000_000, null, 100_000_000]], $this->bandRows());
+        $this->assertTrue(AuditLog::where('description', 'like', 'Đồng chia chỉ tính gói từ 3.000.000 đ (bỏ nhóm Cộng tác viên): Đại lý 3.000.000%')->exists());
+
+        // Đơn 1tr–dưới 3tr không còn vào gói; quản trị đặt mốc cao hơn 3tr thì migration giữ nguyên
+        $buyer = Member::factory()->create(['activated_at' => now()]);
+        Order::factory()->status(Order::STATUS_PAID)->create(['member_id' => $buyer->id, 'goods_amount' => 1_150_000, 'total_amount' => 1_150_000, 'paid_at' => now()]);
+        $this->assertSame(0, ProfitShare::calculate(now()->format('Y-m'))['pool_total']);
+        AffiliateSettings::save(['profit_share_min_amount' => 15_000_000]);
+        $exclude->up();
+        $this->assertSame(15_000_000, AffiliateSettings::get('profit_share_min_amount'));
     }
 
     public function test_profit_share_bands_stay_frozen_when_a_month_was_already_approved_or_min_amount_was_customised(): void

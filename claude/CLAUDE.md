@@ -139,6 +139,10 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   chia" 3tr → 1tr (chỉ khi đang là 3tr; chỉ chạy khi chưa có tháng nào được duyệt). Nhóm: CTV 1tr–3tr · Đại lý 3tr–15tr · Đại lý
   cấp 1 15tr–100tr · Nhà phân phối từ 100tr (mức ra = mốc). Số liệu local = live: T11 quỹ 4.978.000 (Đại lý 2 × 707.750, Đại lý
   cấp 1 5 × 712.500); T12 tới 10/12 CTV 54.625 (Nguyễn Văn Tiệp). Tháng 11 CHƯA duyệt và đã quá hạn duyệt (1–5/12).
+- 11/12/2026 chủ dự án đổi lại: **chỉ tính gói từ 3tr, nhóm Cộng tác viên không đồng chia** — migration
+  `2026_12_11_000002_profit_share_exclude_collaborator` đặt "Mốc gói nhỏ nhất tính đồng chia" = 3tr (chỉ khi đang thấp hơn; không
+  động tới tiền). Nhóm còn Đại lý 3tr–15tr · Đại lý cấp 1 15tr–100tr · Nhà phân phối từ 100tr. Local: T11 quỹ 4.978.000 không đổi
+  (không có đơn CTV), T12 về 0.
 - Migration `2026_12_10_000001_commission_policy_f1_only` (tự chạy khi deploy): thêm `commission_ledger.revision` +
   `superseded_at` (unique order_id + tier + revision); lưu nhóm đồng chia cũ vào setting `aff_profit_share_bands`
   (`ProfitShare::FROZEN_BANDS_KEY` — `ProfitShare::bands()` ưu tiên danh sách này); đổi mốc 4 cấp trên theo thứ tự mốc; thêm
@@ -261,7 +265,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
 ## Đồng chia (25/11/2026 — chốt trong document/dong-chia-va-thuong-nam.html)
 
 - `App\Services\ProfitShare`. Nhóm = mỗi cấp đang bật có mốc ≥ Tham số chung "Mốc gói nhỏ nhất tính đồng chia"
-  (`profit_share_min_amount`; từ 10/12/2026 = 1tr → Cộng tác viên, Đại lý, 2 cấp VP; "Khách hàng" 1 đ không chia). Đơn vào gói = MỘT đơn đã
+  (`profit_share_min_amount`; từ 11/12/2026 = 3tr → Đại lý, 2 cấp VP; Cộng tác viên không chia; "Khách hàng" 1 đ không chia). Đơn vào gói = MỘT đơn đã
   thanh toán có tiền hàng từ mốc cấp đó tới dưới mốc cấp kế (không cộng dồn; đơn trả bằng ví vẫn tính). Mỗi người một suất
   mỗi nhóm (đơn vào gói đầu tiên), xếp theo `paid_at` của đơn đó.
 - Quỹ tháng của nhóm = tổng tiền hàng các đơn vào gói THANH TOÁN TRONG THÁNG × (1 − `business_fee_percent`) ×

@@ -144,14 +144,13 @@
       <p>Mỗi cấp có mốc ở <strong>Affiliate → Configuration → Levels</strong> là một nhóm. Thành viên <strong>vào nhóm</strong> khi có <strong>một đơn</strong> (không cộng dồn nhiều đơn) có tiền hàng đủ mốc của cấp đó và chưa tới mốc cấp kế tiếp. Theo cấu hình hiện tại:</p>
       <div class="table-wrap"><table>
         <tr><th>Nhóm (theo cấp)</th><th>Một đơn có tiền hàng</th><th class="num">Nhận đủ thì ra khỏi nhóm</th></tr>
-        <tr><td>Cộng tác viên</td><td>từ 1.000.000 đ đến dưới 3.000.000 đ</td><td class="num">1.000.000 đ</td></tr>
         <tr><td>Đại lý</td><td>từ 3.000.000 đ đến dưới 15.000.000 đ</td><td class="num">3.000.000 đ</td></tr>
         <tr><td>Đại lý cấp 1</td><td>từ 15.000.000 đ đến dưới 100.000.000 đ</td><td class="num">15.000.000 đ</td></tr>
         <tr><td>Nhà phân phối</td><td>từ 100.000.000 đ</td><td class="num">100.000.000 đ</td></tr>
       </table></div>
-      <p><strong>Từ 10/12/2026</strong> nhóm theo mốc cấp mới (trước đó: Cộng tác viên 3tr · Đại lý 15tr · Đại lý cấp 1 150tr · Nhà phân phối 300tr) và <strong>mở thêm nhóm Cộng tác viên</strong> (gói 1tr — "Mốc gói nhỏ nhất tính đồng chia" hạ từ 3tr xuống 1tr). Áp dụng cho mọi tháng chưa duyệt, kể cả tháng 11/2026.</p>
+      <p><strong>Từ 10/12/2026</strong> nhóm theo mốc cấp mới (trước đó: Cộng tác viên 3tr · Đại lý 15tr · Đại lý cấp 1 150tr · Nhà phân phối 300tr). <strong>Chốt lại 11/12/2026: chỉ tính gói từ 3.000.000 đ — nhóm Cộng tác viên (gói 1tr – dưới 3tr) không được đồng chia</strong> ("Mốc gói nhỏ nhất tính đồng chia" = 3tr). Áp dụng cho mọi tháng chưa duyệt, kể cả tháng 11/2026.</p>
       <ul>
-        <li>Mốc lấy theo cấu hình cấp bậc; đổi mốc ở trang Levels thì nhóm đổi theo cho các đơn sau đó. Cấp "Khách hàng" (mốc 1 đ) và "Chưa kích hoạt" <strong>không</strong> phải là nhóm đồng chia — chỉ từ Cộng tác viên trở lên.</li>
+        <li>Mốc lấy theo cấu hình cấp bậc; đổi mốc ở trang Levels thì nhóm đổi theo cho các đơn sau đó. Cấp "Khách hàng" (mốc 1 đ) và "Chưa kích hoạt" <strong>không</strong> phải là nhóm đồng chia — cấp "Cộng tác viên" cũng <strong>không</strong> (đơn 1tr – dưới 3tr không vào gói, không góp quỹ) — chỉ từ Đại lý trở lên.</li>
         <li>Mua nhiều đơn nhỏ cộng lại đủ mốc thì <strong>không</strong> vào nhóm.</li>
         <li><em>Mỗi người tối đa một suất mỗi nhóm; người có đơn ở hai mức khác nhau thì đứng ở cả hai nhóm.</em></li>
       </ul>
@@ -175,7 +174,7 @@
       <ol class="steps">
         <li>Xếp người trong nhóm theo <strong>thời điểm đơn vào gói được thanh toán</strong> (lúc kế toán xác nhận thanh toán). Đơn trả bằng ví tái tiêu dùng (thanh toán ngay, không qua kế toán) vẫn được vào nhóm, xếp theo thời điểm thanh toán đó.</li>
         <li>Mỗi tháng, 100 người đầu được chia; từ người thứ 101 là hàng chờ.</li>
-        <li>Người đã nhận <strong>tổng đồng chia của nhóm</strong> đủ mức ra (1tr / 3tr / 15tr / 100tr) thì ra khỏi nhóm; người kế tiếp trong hàng chờ vào thay. <em>Người ra sau kỳ chốt tháng này thì người thay được chia từ tháng sau.</em></li>
+        <li>Người đã nhận <strong>tổng đồng chia của nhóm</strong> đủ mức ra (3tr / 15tr / 100tr) thì ra khỏi nhóm; người kế tiếp trong hàng chờ vào thay. <em>Người ra sau kỳ chốt tháng này thì người thay được chia từ tháng sau.</em></li>
         <li><em>Tháng cuối chỉ nhận phần còn thiếu cho đủ mức ra; phần dư công ty giữ.</em></li>
       </ol>
 
@@ -187,7 +186,7 @@
         <li><em>Người bị khóa tài khoản tại lúc chốt thì không nhận tháng đó.</em></li>
       </ul>
 
-      <h3 id="dc-vd">2.5 Ví dụ — nhóm Cộng tác viên, một tháng</h3>
+      <h3 id="dc-vd">2.5 Ví dụ — nhóm Đại lý, một tháng</h3>
       <div class="table-wrap"><table>
         <tr><th></th><th class="num">Nhóm có 60 người</th><th class="num">Nhóm có 130 người</th></tr>
         <tr><td>Tổng tiền các đơn vào gói trong tháng</td><td class="num">300.000.000 đ</td><td class="num">300.000.000 đ</td></tr>
@@ -287,7 +286,7 @@
         <div><span>Quỹ = 15.000.000 × 95% × 5%</span><span>712.500 đ</span></div>
         <div class="total"><span>Chia đều 85 người</span><span>8.382 đ / người</span></div>
       </div>
-      <div class="note"><strong>Hệ quả cần biết khi giải đáp thành viên</strong>Số tiền mỗi người nhận mỗi tháng thay đổi theo doanh số gói mới của cả nhóm và số người trong nhóm. Nhóm đông mà ít đơn mới thì mỗi người nhận ít và sẽ mất nhiều tháng mới đủ mức ra (1tr / 3tr / 15tr / 100tr).</div>
+      <div class="note"><strong>Hệ quả cần biết khi giải đáp thành viên</strong>Số tiền mỗi người nhận mỗi tháng thay đổi theo doanh số gói mới của cả nhóm và số người trong nhóm. Nhóm đông mà ít đơn mới thì mỗi người nhận ít và sẽ mất nhiều tháng mới đủ mức ra (3tr / 15tr / 100tr).</div>
     </section>
 
     <section id="da-chot">
@@ -300,7 +299,7 @@
         <li>Thưởng tháng nhận đủ 100% vào ví rút tiền; thưởng năm chia 70 / 20 / 10.</li>
         <li>Nhóm nhỏ tháng: nhánh nhỏ về 0, nhánh lớn giữ phần chênh lệch sang tháng sau. Nhóm nhỏ năm: cộng cả năm từng nhánh, lấy nhánh thấp hơn, tính một lần.</li>
         <li>% thưởng áp lên toàn bộ số tiền theo bậc đạt được.</li>
-        <li>Cấp "Khách hàng" không phải nhóm đồng chia; chỉ từ Cộng tác viên trở lên.</li>
+        <li>Cấp "Khách hàng" và "Cộng tác viên" không phải nhóm đồng chia; chỉ gói từ 3tr (Đại lý trở lên) — chốt 11/12/2026.</li>
         <li>Thưởng nhóm nhỏ tính trên nhánh nhỏ; nhánh lớn giữ phần chênh lệch.</li>
         <li>Đơn vào gói trả bằng ví tái tiêu dùng vẫn được vào nhóm.</li>
         <li><s>Nhóm nhỏ của năm = cộng nhóm nhỏ của 12 tháng</s> → đổi 10/12/2026: nhóm nhỏ cả năm tính một lần. Tháng không đạt bậc thưởng vẫn đối trừ hai nhánh.</li>
