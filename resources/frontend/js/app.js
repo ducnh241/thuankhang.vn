@@ -752,3 +752,27 @@ document.querySelectorAll('[data-wallet-chart]').forEach(chart => {
   plot.addEventListener('pointerdown', e => show(e.clientX));
   plot.addEventListener('pointerleave', e => e.pointerType === 'mouse' && hide());
 });
+
+// Ô mật khẩu: nút con mắt hiện / ẩn mật khẩu vừa nhập (partial frontend/partials/field, type = password)
+document.addEventListener('click', e => {
+  const button = e.target.closest('[data-password-toggle]');
+  if (!button) return;
+  const input = document.getElementById(button.getAttribute('aria-controls'));
+  if (!input) return;
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  button.setAttribute('aria-pressed', show ? 'true' : 'false');
+  const label = show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  button.querySelector('[data-eye-show]')?.classList.toggle('hidden', show);
+  button.querySelector('[data-eye-hide]')?.classList.toggle('hidden', !show);
+  input.focus({ preventScroll: true });
+  const end = input.value.length;
+  try { input.setSelectionRange(end, end); } catch { /* một số trình duyệt không cho với type=password */ }
+});
+
+// Gửi form khi đang hiện mật khẩu: đổi lại về ẩn để trình duyệt không lưu như ô chữ thường
+document.addEventListener('submit', e => {
+  e.target.querySelectorAll?.('[data-password-field] input[type="text"]').forEach(input => { input.type = 'password'; });
+});
