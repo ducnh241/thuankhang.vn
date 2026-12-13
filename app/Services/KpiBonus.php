@@ -134,6 +134,47 @@ class KpiBonus
     }
 
     /**
+     * Phần doanh số hai nhánh của MỘT thành viên chuyển sang tháng chứa $asOf (mặc định tháng này): [L => …, R => …].
+     * Cùng quy tắc với monthSheets(): mỗi tháng trước đó cộng doanh số mới vào phần chuyển sang, rồi nhánh nhỏ về 0, nhánh lớn
+     * giữ phần chênh lệch. Tháng không có đơn không đổi gì (phần chuyển sang luôn có một nhánh bằng 0). Dùng cho "Doanh số
+     * nhóm A / B" ở trang tài khoản và trang thành viên trong quản trị.
+     */
+    public static function carryIn(Member $member, ?\DateTimeInterface $asOf = null): array
+    {
+        $monthStart = Carbon::instance($asOf ?? now())->startOfMonth();
+        $side = [];
+        foreach (BinaryTree::legMemberIds($member) as $leg => $ids) {
+            foreach ($ids as $id) {
+                $side[$id] = $leg;
+            }
+        }
+        $carry = ['L' => 0, 'R' => 0];
+        if ($side === []) {
+            return $carry;
+        }
+
+        $byMonth = [];
+        foreach (array_chunk(array_keys($side), 1000) as $ids) {
+            Order::whereIn('status', self::PAID_STATUSES)->whereIn('member_id', $ids)->whereNotNull('paid_at')->where('paid_at', '<', $monthStart)
+                ->get(['member_id', 'paid_at', 'goods_amount'])
+                ->each(function (Order $order) use (&$byMonth, $side) {
+                    $month = $order->paid_at->format('Y-m');
+                    $leg = $side[$order->member_id];
+                    $byMonth[$month][$leg] = ($byMonth[$month][$leg] ?? 0) + (int) $order->goods_amount;
+                });
+        }
+        ksort($byMonth);
+        foreach ($byMonth as $new) {
+            $left = $carry['L'] + ($new['L'] ?? 0);
+            $right = $carry['R'] + ($new['R'] ?? 0);
+            $small = min($left, $right);
+            $carry = ['L' => $left - $small, 'R' => $right - $small];
+        }
+
+        return $carry;
+    }
+
+    /**
      * Bảng thưởng mọi tháng từ tháng có đơn đầu tiên tới $upTo (chuỗi chuyển sang tính một lượt).
      *
      * @return array<string, array> period => sheet

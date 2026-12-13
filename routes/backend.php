@@ -73,7 +73,7 @@ Route::prefix('backend')->group(function () {
             Route::put('settings', [AffiliateSettingController::class, 'update'])->name('settings.update')->can('affiliate_setting/edit');
         });
 
-        // Thành viên website (A10; quyền: member, member/lock, member/activate, member/referrer)
+        // Thành viên website (A10; quyền: member, member/lock, member/activate, member/referrer, member/reset_password)
         Route::get('member', [MemberController::class, 'index'])->name('members.index')->can('member');
         Route::get('member/{member}', [MemberController::class, 'show'])->name('members.show')->can('member')->whereNumber('member');
         Route::get('member/{member}/tree', [MemberController::class, 'tree'])->name('members.tree')->can('member')->whereNumber('member');
@@ -84,6 +84,7 @@ Route::prefix('backend')->group(function () {
         Route::post('member/{member}/lock', [MemberController::class, 'lock'])->name('members.lock')->can('member/lock');
         Route::post('member/{member}/activate', [MemberController::class, 'activate'])->name('members.activate')->can('member/activate');
         Route::put('member/{member}/referrer', [MemberController::class, 'updateReferrer'])->name('members.referrer')->can('member/referrer');
+        Route::post('member/{member}/reset-password', [MemberController::class, 'resetPassword'])->name('members.reset-password')->can('member/reset_password')->whereNumber('member');
 
         // KYC thành viên (A11; quyền: kyc, kyc/view_document — xem ảnh CCCD, kyc/review — duyệt / từ chối)
         Route::get('kyc', [KycController::class, 'index'])->name('kyc.index')->can('kyc');

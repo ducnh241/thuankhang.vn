@@ -10,6 +10,7 @@ use App\Models\Level;
 use App\Models\Member;
 use App\Models\WalletTransaction;
 use App\Services\BinaryTree;
+use App\Services\KpiBonus;
 use App\Services\LevelEngine;
 use App\Support\AffiliateSettings;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -105,6 +107,7 @@ class MemberController extends Controller
             'orders' => $member->orders()->latest('id')->limit(10)->get(),
             'orderCount' => $member->orders()->count(),
             'legs' => BinaryTree::legs($member),
+            'legCarry' => KpiBonus::carryIn($member),
             'wallet' => $member->walletSummary(),
             // Bút toán ví khác hoa hồng (mua hàng bằng ví, nạp, chuyển đi / nhận, chuyển giữa hai ví) — mới nhất trước
             'walletMoves' => $member->walletTransactions()->whereNotIn('type', [WalletTransaction::TYPE_COMMISSION, WalletTransaction::TYPE_SPLIT])
@@ -217,6 +220,51 @@ class MemberController extends Controller
         $level = $member->activateManually('Kích hoạt tài khoản thủ công. Lý do: '.trim($data['reason']));
 
         return back()->with('success', "Đã kích hoạt tài khoản {$member->full_name}".($level ? " (cấp {$level->name})." : '.'));
+    }
+
+    /** Ký tự của mật khẩu ngẫu nhiên: chữ thường + số, bỏ ký tự dễ nhầm (0 / o, 1 / l / i) — dễ đọc, dễ gõ trên điện thoại. */
+    public const PASSWORD_LETTERS = 'abcdefghjkmnpqrstuvwxyz';
+
+    public const PASSWORD_DIGITS = '23456789';
+
+    public const PASSWORD_LENGTH = 10;
+
+    /**
+     * Đặt lại mật khẩu (member/reset_password, 13/12/2026): sinh chuỗi ngẫu nhiên, lưu (hash), hiện MỘT LẦN cho quản trị sao chép
+     * gửi thành viên. Đổi remember_token → các thiết bị đang "ghi nhớ đăng nhập" phải đăng nhập lại; phiên đang mở bị đăng
+     * xuất ở lần tải trang kế tiếp (AuthenticateSession so hash mật khẩu). Nhật ký không ghi mật khẩu.
+     */
+    public function resetPassword(Member $member): RedirectResponse
+    {
+        $password = self::randomPassword();
+        DB::transaction(function () use ($member, $password) {
+            $member->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->saveQuietly();
+            AuditLog::record('updated', $member, null, 'Đặt lại mật khẩu (mật khẩu ngẫu nhiên, quản trị gửi lại cho thành viên)');
+        });
+
+        return redirect()->route('backend.members.show', $member)
+            ->with('success', "Đã đặt lại mật khẩu cho {$member->full_name}. Sao chép mật khẩu mới bên dưới để gửi cho thành viên.")
+            ->with('member_new_password', ['member_id' => $member->id, 'password' => $password]);
+    }
+
+    /** Chuỗi ngẫu nhiên PASSWORD_LENGTH ký tự, có ít nhất 1 chữ và 1 số (đúng luật mật khẩu thành viên: ≥ 8 ký tự, có chữ + số). */
+    public static function randomPassword(): string
+    {
+        $all = self::PASSWORD_LETTERS.self::PASSWORD_DIGITS;
+        $chars = [
+            self::PASSWORD_LETTERS[random_int(0, strlen(self::PASSWORD_LETTERS) - 1)],
+            self::PASSWORD_DIGITS[random_int(0, strlen(self::PASSWORD_DIGITS) - 1)],
+        ];
+        while (count($chars) < self::PASSWORD_LENGTH) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        // Xáo trộn bằng random_int (Fisher–Yates) để vị trí chữ / số không cố định
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+
+        return implode('', $chars);
     }
 
     /** Sửa người giới thiệu (bắt buộc lý do). Chỉ ảnh hưởng hoa hồng các đơn thanh toán sau thời điểm sửa. */

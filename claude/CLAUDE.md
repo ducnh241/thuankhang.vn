@@ -64,6 +64,11 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   — bỏ "tài khoản gốc" `root_referral_code`; riêng tài khoản đầu tiên của hệ thống không cần mã), /dang-nhap (SĐT),
   /dang-xuat, /tai-khoan. Admin /backend/member (A10): danh sách, cây F1/F2, khóa/mở (member/lock), sửa người giới thiệu
   có lý do (member/referrer, chặn vòng qua `Member::downlineIds()`). Nhật ký / backend luôn dùng guard `web`.
+  Đặt lại mật khẩu (13/12/2026): thẻ "Mật khẩu đăng nhập" ở chi tiết thành viên, quyền `member/reset_password` (migration
+  `2026_12_13_000001` tự tick cho nhóm có `member/lock`; RoleSeeder: Vận hành, CSKH) → `MemberController::resetPassword` sinh
+  10 ký tự chữ thường + số (bỏ 0 o 1 l i), lưu hash + đổi `remember_token`, hiện MỘT LẦN (flash `member_new_password`) kèm nút
+  sao chép / sao chép kèm lời nhắn; phiên đang mở của thành viên bị đăng xuất (AuthenticateSession). Nhật ký không ghi mật khẩu.
+  Thành viên chưa có trang tự đổi mật khẩu / quên mật khẩu. Test: `tests/Feature/MemberPasswordResetTest.php`.
 - Step 4 (VP tỉnh / điểm nhận hàng): xong — bảng `pickup_points` (xóa mềm, `owner_member_id` duy nhất, gỡ khi xóa),
   34 tỉnh/thành ở `config/provinces.php`, admin /backend/pickup-point (quyền `pickup_point/*`), chủ phải là thành viên
   cấp VP, giới hạn điểm đang bật mỗi tỉnh theo `max_vp_per_province`. Checkout dùng `PickupPoint::available()`.
@@ -413,6 +418,11 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   Hiển thị PV: 1 PV = 1.000.000 đ, làm tròn xuống, tối đa 2 số lẻ (`App\Support\Pv::format`: 14.155.000 → "14,15").
   Chỉ ghi "Nhóm A" / "Nhóm B" + PV (20/11/2026 chủ dự án bỏ nhãn "Yếu hơn", dòng giải thích và dòng "1 PV = 1.000.000đ"); nhánh trống ghi "Chưa có
   thành viên". Không hiện số người từng nhánh (chủ dự án bỏ 17/11/2026). Test: `tests/Feature/GroupSalesTest.php`.
+  **Từ 13/12/2026 (phản hồi của khách): giữ chênh lệch qua tháng** — mỗi nhóm = phần chuyển sang + doanh số tháng này
+  (`KpiBonus::carryIn($member)`, cùng quy tắc / cùng số với thưởng KPI tháng: hết tháng nhánh nhỏ về 0, nhánh lớn giữ lớn − nhỏ;
+  dùng `BinaryTree::legMemberIds`). Có phần chuyển sang thì ghi "Gồm … PV tháng trước chuyển sang". Trang thành viên admin
+  (khung Cây nhị phân) ghi "Doanh số nhóm = tháng trước chuyển sang + tháng này". Sơ đồ cây và top nhóm nhỏ ở dashboard vẫn
+  chỉ tính trong tháng.
 - Thưởng nhóm (KPI tháng / năm): xem mục "Thưởng KPI tháng + cuối năm".
   Test: `tests/Feature/BinaryTreeTest.php`.
 

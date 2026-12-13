@@ -126,6 +126,7 @@ return [
             'lock' => 'Khoá / mở tài khoản',
             'activate' => 'Kích hoạt tài khoản thủ công',
             'referrer' => 'Sửa người giới thiệu',
+            'reset_password' => 'Đặt lại mật khẩu',
         ],
     ],
     'kyc' => [

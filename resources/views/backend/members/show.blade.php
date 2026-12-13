@@ -1,7 +1,7 @@
 @extends('layouts.backend')
 
 {{-- Chi tiết thành viên (A10): thông tin, cây giới thiệu (F1, bấm mở rộng xem F2 của từng F1 — table-expand.js), lịch sử
-     thay đổi; cột phụ: người giới thiệu (+ form sửa, bắt buộc lý do — member/referrer), khóa / mở tài khoản (member/lock). --}}
+     thay đổi; cột phụ: người giới thiệu (+ form sửa, bắt buộc lý do — member/referrer), khóa / mở tài khoản (member/lock), đặt lại mật khẩu (member/reset_password). --}}
 @php
     use App\Http\Controllers\Backend\MemberController;
     use App\Support\Money;
@@ -296,7 +296,8 @@
             </div>
             @if ($leg['head'])
               <div class="text-sm">Đứng đầu: {!! $memberLink($leg['head']) !!} <span class="{{ $muted }}">· {{ $leg['head']->level?->name }}</span></div>
-              <div class="text-xs {{ $muted }}">Doanh số tháng này: <span class="tabular-nums">{{ Money::format($leg['sales']) }} đ</span></div>
+              <div class="text-xs {{ $muted }}" data-leg-sales>Doanh số nhóm: <strong class="tabular-nums">{{ Money::format($legCarry[$side] + $leg['sales']) }} đ</strong>
+                = tháng trước chuyển sang <span class="tabular-nums">{{ Money::format($legCarry[$side]) }} đ</span> + tháng này <span class="tabular-nums">{{ Money::format($leg['sales']) }} đ</span></div>
             @else
               <div class="text-sm {{ $muted }}">Còn trống</div>
             @endif
@@ -399,6 +400,39 @@
             @else
               <button type="submit" class="ant-btn ant-btn-dangerous">{{ ant_icon('lock') }}<span>Khóa tài khoản</span></button>
             @endif
+          </form>
+        </div>
+      </div>
+    @endcan
+
+    {{-- Đặt lại mật khẩu (member/reset_password, 13/12/2026): sinh mật khẩu ngẫu nhiên, hiện một lần để quản trị sao chép gửi thành viên --}}
+    @can('member/reset_password')
+      @php
+          $newPassword = session('member_new_password');
+          $newPassword = is_array($newPassword) && ($newPassword['member_id'] ?? null) === $member->id ? $newPassword['password'] : null;
+      @endphp
+      <div class="ant-card ant-card-bordered" data-card="reset-password">
+        <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Mật khẩu đăng nhập</div></div></div>
+        <div class="ant-card-body">
+          @if ($newPassword)
+            {{-- .ant-alert là flex hàng ngang (Ant 4) → gói toàn bộ nội dung trong một khối --}}
+            <div class="ant-alert ant-alert-success mb-3" data-new-password>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm">Mật khẩu mới của <strong>{{ $member->full_name }}</strong> (chỉ hiện một lần):</div>
+                <code class="mt-2 inline-block rounded border border-[#d9d9d9] bg-white px-3 py-1 font-mono text-lg tracking-wider select-all" data-new-password-value>{{ $newPassword }}</code>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <button type="button" class="ant-btn ant-btn-primary ant-btn-sm" data-copy-text="{{ $newPassword }}">{{ ant_icon('copy') }}<span>Sao chép</span></button>
+                  <button type="button" class="ant-btn ant-btn-sm" data-copy-text="{{ "Thuận Khang: mật khẩu mới của tài khoản {$member->phone} là {$newPassword}\nĐăng nhập tại ".route('member.login') }}">{{ ant_icon('file-text') }}<span>Sao chép kèm lời nhắn</span></button>
+                </div>
+                <div class="mt-2 text-xs {{ $muted }}">Tải lại trang là không xem lại được — khi đó bấm đặt lại lần nữa.</div>
+              </div>
+            </div>
+          @endif
+          <p class="mt-0 mb-3 {{ $muted }}">Tạo mật khẩu ngẫu nhiên {{ MemberController::PASSWORD_LENGTH }} ký tự (chữ thường + số) thay cho mật khẩu cũ. Thành viên đang đăng nhập ở thiết bị khác sẽ bị đăng xuất.</p>
+          <form method="POST" action="{{ route('backend.members.reset-password', $member) }}" id="reset-password-form"
+                onsubmit="return confirm('Đặt lại mật khẩu của {{ e(addslashes($member->full_name)) }}? Mật khẩu cũ sẽ không dùng được nữa.')">
+            @csrf
+            <button type="submit" class="ant-btn">{{ ant_icon('reload') }}<span>Đặt lại mật khẩu</span></button>
           </form>
         </div>
       </div>

@@ -61,8 +61,9 @@
       </div>
     </div>
 
-    {{-- Doanh số nhóm A / B tháng này (PV = triệu đồng): tổng tiền hàng (giá bán đã gồm thuế), không ship các đơn đã thanh toán trong
-         tháng của mọi người trong Nhánh A / Nhánh B bên dưới mình (cộng dồn tới tận lá), không gồm đơn của chính mình.
+    {{-- Doanh số nhóm A / B (PV = triệu đồng) = phần chuyển sang từ tháng trước + tiền hàng (giá bán đã gồm thuế, không ship) các đơn
+         đã thanh toán trong tháng của mọi người trong Nhánh A / Nhánh B bên dưới mình (cộng dồn tới tận lá), không gồm đơn của chính mình.
+         Hết tháng nhánh nhỏ về 0, nhánh lớn giữ phần chênh lệch (13/12/2026 — KpiBonus::carryIn, cùng số với thưởng KPI tháng).
          Chỉ ghi Nhóm A / Nhóm B (chủ dự án bỏ nhãn "Yếu hơn" và dòng giải thích 20/11/2026). --}}
     <section class="mt-4 rounded-2xl border border-slate-200 bg-white p-5" data-group-sales>
       <h2 class="text-base font-bold text-slate-900">Doanh số nhóm tháng {{ now()->format('m/Y') }}</h2>
@@ -73,6 +74,8 @@
             <div class="mt-1 text-2xl font-bold text-slate-900 tabular-nums" data-group-pv>{{ \App\Support\Pv::format($data['sales']) }} PV</div>
             @if ($data['count'] === 0)
               <p class="mt-0.5 text-xs text-slate-500">Chưa có thành viên</p>
+            @elseif ($data['carry'] > 0)
+              <p class="mt-0.5 text-xs text-slate-500" data-group-carry>Gồm {{ \App\Support\Pv::format($data['carry']) }} PV tháng trước chuyển sang</p>
             @endif
           </div>
         @endforeach

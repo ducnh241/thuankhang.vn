@@ -185,6 +185,25 @@ class BinaryTree
         return $counts;
     }
 
+    /** Id mọi người trong từng nhánh dưới một thành viên: [L => [id…], R => [id…]] (cộng dồn tới lá, không gồm chính họ). */
+    public static function legMemberIds(Member $member): array
+    {
+        $children = self::childrenMap(self::subtree($member->id));
+        $legs = [self::LEFT => [], self::RIGHT => []];
+        foreach (array_keys($legs) as $side) {
+            $stack = isset($children[$member->id][$side]) ? [$children[$member->id][$side]] : [];
+            while ($stack !== []) {
+                $id = array_pop($stack);
+                $legs[$side][] = $id;
+                foreach ($children[$id] ?? [] as $child) {
+                    $stack[] = $child;
+                }
+            }
+        }
+
+        return $legs;
+    }
+
     /** Id mọi người nằm dưới một thành viên trong cây nhị phân (không gồm chính họ). */
     public static function branchIds(int $memberId): array
     {
