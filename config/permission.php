@@ -123,6 +123,7 @@ return [
         'label' => 'Thành viên',
         'section' => 'Thành viên',
         'items' => [
+            'edit' => 'Sửa thông tin (họ tên, SĐT, email)',
             'lock' => 'Khoá / mở tài khoản',
             'activate' => 'Kích hoạt tài khoản thủ công',
             'referrer' => 'Sửa người giới thiệu',

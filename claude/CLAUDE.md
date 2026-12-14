@@ -69,6 +69,12 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   10 ký tự chữ thường + số (bỏ 0 o 1 l i), lưu hash + đổi `remember_token`, hiện MỘT LẦN (flash `member_new_password`) kèm nút
   sao chép / sao chép kèm lời nhắn; phiên đang mở của thành viên bị đăng xuất (AuthenticateSession). Nhật ký không ghi mật khẩu.
   Thành viên chưa có trang tự đổi mật khẩu / quên mật khẩu. Test: `tests/Feature/MemberPasswordResetTest.php`.
+  Sửa thông tin (14/12/2026): nút "Sửa" ở thẻ Thông tin → thẻ "Sửa thông tin" (cột phụ), quyền `member/edit` (migration
+  `2026_12_14_000003` tick cho nhóm có `member/lock`; RoleSeeder: Vận hành, CSKH) → `MemberController::updateInfo` +
+  `MemberInfoRequest`: họ tên, SĐT (tên đăng nhập, chuẩn hóa 0xxxxxxxxx), email (trống = xóa), không trùng thành viên khác,
+  **bắt buộc lý do**; nhật ký ghi cũ → mới. Đổi SĐT → đăng nhập bằng số mới, mật khẩu giữ nguyên. Họ tên KYC và thông tin trên
+  đơn cũ không đổi theo. Thành viên tự sửa được họ tên ở /tai-khoan/thong-tin (không sửa SĐT / email). Test:
+  `tests/Feature/MemberInfoEditTest.php`.
 - Step 4 (VP tỉnh / điểm nhận hàng): xong — bảng `pickup_points` (xóa mềm, `owner_member_id` duy nhất, gỡ khi xóa),
   34 tỉnh/thành ở `config/provinces.php`, admin /backend/pickup-point (quyền `pickup_point/*`), chủ phải là thành viên
   cấp VP, giới hạn điểm đang bật mỗi tỉnh theo `max_vp_per_province`. Checkout dùng `PickupPoint::available()`.

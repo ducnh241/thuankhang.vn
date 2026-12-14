@@ -23,7 +23,7 @@ class RoleSeeder extends Seeder
             'order', 'order/status', 'order/cancel', 'order/exchange',
             'review', 'review/moderate',
             'file', 'file/upload', 'file/delete',
-            'member', 'member/lock', 'member/activate', 'member/referrer', 'member/reset_password',
+            'member', 'member/edit', 'member/lock', 'member/activate', 'member/referrer', 'member/reset_password',
             'kyc', 'kyc/view_document', 'kyc/review',
         ],
 
@@ -48,7 +48,7 @@ class RoleSeeder extends Seeder
             'backend_access',
             'order', 'order/status', 'order/cancel', 'order/exchange',
             'review', 'review/moderate',
-            'member', 'member/lock', 'member/reset_password',
+            'member', 'member/edit', 'member/lock', 'member/reset_password',
         ],
     ];
 

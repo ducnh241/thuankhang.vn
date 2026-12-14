@@ -1,7 +1,8 @@
 @extends('layouts.backend')
 
 {{-- Chi tiết thành viên (A10): thông tin, cây giới thiệu (F1, bấm mở rộng xem F2 của từng F1 — table-expand.js), lịch sử
-     thay đổi; cột phụ: người giới thiệu (+ form sửa, bắt buộc lý do — member/referrer), khóa / mở tài khoản (member/lock), đặt lại mật khẩu (member/reset_password). --}}
+     thay đổi; cột phụ: sửa thông tin họ tên / SĐT / email (bắt buộc lý do — member/edit), người giới thiệu (+ form sửa, bắt buộc
+     lý do — member/referrer), khóa / mở tài khoản (member/lock), đặt lại mật khẩu (member/reset_password). --}}
 @php
     use App\Http\Controllers\Backend\MemberController;
     use App\Support\Money;
@@ -34,7 +35,11 @@
   {{-- Cột chính --}}
   <div class="flex min-w-0 flex-col gap-4 lg:col-span-2">
     <div class="ant-card ant-card-bordered" data-card="info">
-      <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Thông tin</div></div></div>
+      <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Thông tin</div>
+        @can('member/edit')
+          <div class="ant-card-extra"><a href="#edit-info-form" class="ant-btn ant-btn-sm" id="edit-info-link" onclick="const f = document.getElementById('info_full_name'); if (f) { event.preventDefault(); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus({ preventScroll: true }); }">{{ ant_icon('edit') }}<span>Sửa</span></a></div>
+        @endcan
+      </div></div>
       <div class="ant-card-body">
         <dl class="profile-facts m-0">
           <dt>Họ và tên</dt><dd>{{ $member->full_name }}</dd>
@@ -307,6 +312,62 @@
 <div class="mt-3 text-xs {{ $muted }}" data-binary-next>Người đăng ký bằng mã của thành viên này tự chọn <strong>Nhánh A</strong> hoặc <strong>Nhánh B</strong> lúc đăng ký và được xếp vào vị trí trống ngoài cùng của nhánh đã chọn. Vị trí đã xếp là cố định.</div>
       </div>
     </div>
+
+    @can('member/edit')
+      @php
+          $infoForm = old('_form') === 'info';
+          $infoOld = fn (string $field, $default) => $infoForm && (is_string(old($field)) || old($field) === null) ? old($field) : $default;
+          $infoError = fn (string $field) => $infoForm ? $hasError($field) : '';
+      @endphp
+      <div class="ant-card ant-card-bordered" data-card="edit-info">
+        <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Sửa thông tin</div></div></div>
+        <div class="ant-card-body">
+          <form method="POST" action="{{ route('backend.members.info', $member) }}" class="ant-form ant-form-vertical" novalidate id="edit-info-form">
+            @csrf
+            @method('PUT')
+            <input type="hidden" name="_form" value="info" />
+            <div class="ant-row ant-form-item{{ $infoError('full_name') }}">
+              <div class="ant-col ant-form-item-label"><label for="info_full_name" class="ant-form-item-required" title="Họ và tên">Họ và tên</label></div>
+              <div class="ant-col ant-form-item-control">
+                <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                  <input type="text" id="info_full_name" name="full_name" value="{{ $infoOld('full_name', $member->full_name) }}" maxlength="100" class="ant-input" autocomplete="off" />
+                </div></div>
+                {{ $infoForm ? ant_form_error($errors->first('full_name')) : '' }}
+              </div>
+            </div>
+            <div class="ant-row ant-form-item{{ $infoError('phone') }}">
+              <div class="ant-col ant-form-item-label"><label for="info_phone" class="ant-form-item-required" title="Số điện thoại">Số điện thoại (tên đăng nhập)</label></div>
+              <div class="ant-col ant-form-item-control">
+                <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                  <input type="tel" id="info_phone" name="phone" value="{{ $infoOld('phone', $member->phone) }}" maxlength="20" inputmode="tel" class="ant-input tabular-nums" autocomplete="off" />
+                </div></div>
+                {{ $infoForm ? ant_form_error($errors->first('phone')) : '' }}
+              </div>
+            </div>
+            <div class="ant-row ant-form-item{{ $infoError('email') }}">
+              <div class="ant-col ant-form-item-label"><label for="info_email" title="Email">Email</label></div>
+              <div class="ant-col ant-form-item-control">
+                <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                  <input type="email" id="info_email" name="email" value="{{ $infoOld('email', $member->email) }}" maxlength="150" class="ant-input" placeholder="Để trống = không có email" autocomplete="off" />
+                </div></div>
+                {{ $infoForm ? ant_form_error($errors->first('email')) : '' }}
+              </div>
+            </div>
+            <div class="ant-row ant-form-item{{ $infoError('reason') }}">
+              <div class="ant-col ant-form-item-label"><label for="info_reason" class="ant-form-item-required" title="Lý do">Lý do</label></div>
+              <div class="ant-col ant-form-item-control">
+                <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                  <textarea id="info_reason" name="reason" rows="2" maxlength="500" class="ant-input" placeholder="VD: Thành viên đổi số điện thoại mới, đã xác minh qua Zalo">{{ $infoForm && is_string(old('reason')) ? old('reason') : '' }}</textarea>
+                </div></div>
+                {{ $infoForm ? ant_form_error($errors->first('reason')) : '' }}
+              </div>
+            </div>
+            <button type="submit" class="ant-btn ant-btn-primary">{{ ant_icon('check-circle') }}<span>Lưu thông tin</span></button>
+            <div class="mt-2 text-xs {{ $muted }}">Đổi số điện thoại thì thành viên đăng nhập bằng số mới (mật khẩu giữ nguyên). Họ tên trong hồ sơ KYC và thông tin trên đơn hàng cũ không đổi theo. Có ghi nhật ký.</div>
+          </form>
+        </div>
+      </div>
+    @endcan
 
     <div class="ant-card ant-card-bordered" data-card="referrer">
       <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Người giới thiệu</div></div></div>

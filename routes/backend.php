@@ -74,7 +74,7 @@ Route::prefix('backend')->group(function () {
             Route::put('settings', [AffiliateSettingController::class, 'update'])->name('settings.update')->can('affiliate_setting/edit');
         });
 
-        // Thành viên website (A10; quyền: member, member/lock, member/activate, member/referrer, member/reset_password)
+        // Thành viên website (A10; quyền: member, member/edit, member/lock, member/activate, member/referrer, member/reset_password)
         Route::get('member', [MemberController::class, 'index'])->name('members.index')->can('member');
         Route::get('member/{member}', [MemberController::class, 'show'])->name('members.show')->can('member')->whereNumber('member');
         Route::get('member/{member}/tree', [MemberController::class, 'tree'])->name('members.tree')->can('member')->whereNumber('member');
@@ -82,6 +82,7 @@ Route::prefix('backend')->group(function () {
         Route::get('member/{member}/qr', [MemberController::class, 'qr'])->name('members.qr')->whereNumber('member');
         // Sổ hoa hồng của một thành viên: quyền member hoặc commission (Kế toán) — kiểm tra trong controller
         Route::get('member/{member}/commissions', [MemberController::class, 'commissions'])->name('members.commissions')->whereNumber('member');
+        Route::put('member/{member}/info', [MemberController::class, 'updateInfo'])->name('members.info')->can('member/edit')->whereNumber('member');
         Route::post('member/{member}/lock', [MemberController::class, 'lock'])->name('members.lock')->can('member/lock');
         Route::post('member/{member}/activate', [MemberController::class, 'activate'])->name('members.activate')->can('member/activate');
         Route::put('member/{member}/referrer', [MemberController::class, 'updateReferrer'])->name('members.referrer')->can('member/referrer');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\MemberInfoRequest;
 use App\Http\Requests\Backend\MemberReferrerRequest;
 use App\Models\AuditLog;
 use App\Models\Commission;
@@ -266,6 +267,41 @@ class MemberController extends Controller
 
         return implode('', $chars);
     }
+
+    /**
+     * Sửa thông tin (member/edit, 14/12/2026): họ tên, số điện thoại (tên đăng nhập), email — bắt buộc lý do, nhật ký ghi
+     * giá trị cũ → mới. Đổi SĐT thì thành viên đăng nhập bằng số mới từ lần sau (phiên đang mở giữ nguyên). Họ tên trong hồ
+     * sơ KYC (theo CCCD), tên / SĐT người nhận đã lưu trên đơn hàng cũ không đổi theo.
+     */
+    public function updateInfo(MemberInfoRequest $request, Member $member): RedirectResponse
+    {
+        $data = $request->safe()->only(self::INFO_FIELDS);
+        $old = $member->only(self::INFO_FIELDS);
+        $changed = array_keys(array_filter($data, fn ($value, $key) => $value !== $old[$key], ARRAY_FILTER_USE_BOTH));
+        if (! $changed) {
+            return redirect()->route('backend.members.show', $member)->with('error', 'Không có thông tin nào thay đổi.');
+        }
+
+        DB::transaction(function () use ($member, $data, $old, $changed, $request) {
+            $member->forceFill(array_intersect_key($data, array_flip($changed)))->saveQuietly();
+            $labels = array_map(fn ($key) => self::INFO_LABELS[$key].': '.($old[$key] ?? '—').' → '.($data[$key] ?? '—'), $changed);
+            AuditLog::record('updated', $member,
+                ['old' => array_intersect_key($old, array_flip($changed)), 'new' => array_intersect_key($data, array_flip($changed))],
+                'Sửa thông tin thành viên ('.implode('; ', $labels).'). Lý do: '.$request->validated('reason'));
+        });
+
+        $message = 'Đã cập nhật '.implode(', ', array_map(fn ($key) => mb_strtolower(self::INFO_LABELS[$key]), $changed)).'.';
+        if (in_array('phone', $changed, true)) {
+            $message .= " Thành viên đăng nhập bằng số mới {$member->phone} từ lần sau — hãy báo cho thành viên.";
+        }
+
+        return redirect()->route('backend.members.show', $member)->with('success', $message);
+    }
+
+    /** Trường sửa được ở thẻ "Sửa thông tin" và nhãn hiển thị trong nhật ký. */
+    private const INFO_FIELDS = ['full_name', 'phone', 'email'];
+
+    private const INFO_LABELS = ['full_name' => 'Họ tên', 'phone' => 'Số điện thoại', 'email' => 'Email'];
 
     /** Sửa người giới thiệu (bắt buộc lý do). Chỉ ảnh hưởng hoa hồng các đơn thanh toán sau thời điểm sửa. */
     public function updateReferrer(MemberReferrerRequest $request, Member $member): RedirectResponse
