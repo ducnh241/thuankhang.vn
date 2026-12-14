@@ -105,6 +105,13 @@ return [
                     'icon' => 'wallet',
                 ],
                 [
+                    'label' => 'Withdrawals',
+                    'route' => 'backend.withdrawals.index',
+                    'active' => 'backend.withdrawals.*',
+                    'can' => 'withdrawal',
+                    'icon' => 'wallet',
+                ],
+                [
                     'label' => 'Profit sharing',
                     'route' => 'backend.profit-share.index',
                     'active' => 'backend.profit-share.*',

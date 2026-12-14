@@ -28,6 +28,7 @@ use App\Http\Controllers\Backend\ProfitShareController;
 use App\Http\Controllers\Backend\SettingController;
 use App\Http\Controllers\Backend\UserController;
 use App\Http\Controllers\Backend\WalletTopupController;
+use App\Http\Controllers\Backend\WithdrawalController;
 use App\Models\Category;
 use App\Models\Menu;
 use Illuminate\Support\Facades\Route;
@@ -106,6 +107,13 @@ Route::prefix('backend')->group(function () {
         // Xem đơn như khách thấy trên website (chỉ xem)
         Route::get('order/{order}/preview', [OrderController::class, 'preview'])->name('orders.preview')->can('order');
 
+        // Rút tiền (A13, 14/12/2026; quyền: withdrawal, withdrawal/approve, withdrawal/paid, withdrawal/export — Kế toán). URL theo mã lệnh.
+        Route::get('withdrawal', [WithdrawalController::class, 'index'])->name('withdrawals.index')->can('withdrawal');
+        Route::get('withdrawal/export', [WithdrawalController::class, 'export'])->name('withdrawals.export')->can('withdrawal/export');
+        Route::get('withdrawal/{withdrawal}', [WithdrawalController::class, 'show'])->name('withdrawals.show')->can('withdrawal');
+        Route::post('withdrawal/{withdrawal}/approve', [WithdrawalController::class, 'approve'])->name('withdrawals.approve')->can('withdrawal/approve');
+        Route::post('withdrawal/{withdrawal}/reject', [WithdrawalController::class, 'reject'])->name('withdrawals.reject')->can('withdrawal/approve');
+        Route::post('withdrawal/{withdrawal}/paid', [WithdrawalController::class, 'paid'])->name('withdrawals.paid')->can('withdrawal/paid');
         // Nạp ví tái tiêu dùng (quyền: wallet_topup, wallet_topup/confirm — Kế toán). URL theo mã lệnh.
         Route::get('wallet-topup', [WalletTopupController::class, 'index'])->name('wallet-topups.index')->can('wallet_topup');
         Route::get('wallet-topup/{topup}', [WalletTopupController::class, 'show'])->name('wallet-topups.show')->can('wallet_topup');

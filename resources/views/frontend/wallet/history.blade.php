@@ -48,6 +48,7 @@
               <div class="mt-1 text-xs text-slate-500 tabular-nums">
                 {{ $row->created_at?->format('d/m/Y H:i') }}
                 @if ($row->order) · đơn <a href="{{ route('member.orders.show', $row->order) }}" class="font-mono text-brand-700 hover:underline">{{ $row->order->code }}</a>@endif
+                @if ($row->withdrawal) · lệnh rút <a href="{{ route('member.withdrawals.index') }}" class="font-mono text-brand-700 hover:underline">{{ $row->withdrawal->code }}</a>@endif
                 @if ($row->topup) · lệnh <a href="{{ route('member.topups.show', $row->topup) }}" class="font-mono text-brand-700 hover:underline">{{ $row->topup->code }}</a>@endif
                 @if ($row->counterpart) · {{ $row->amount < 0 ? 'tới' : 'từ' }} {{ $row->counterpart->shortName() }} <span class="font-mono">({{ $row->counterpart->referral_code }})</span>@endif
               </div>

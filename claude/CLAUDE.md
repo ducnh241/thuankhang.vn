@@ -163,7 +163,7 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
 - Diễn tập trên bản sao DB local (10/12/2026): 7 đơn đổi, tổng −2.957.830 đ, ví khớp sổ 100%, không ví nào âm (live có thể khác).
 - Test: `tests/Feature/CommissionPolicyF1Test.php`; test cơ chế cũ dùng `TestCase::setUpperLevelThresholds(self::PRE_2026_12_THRESHOLDS)`.
 
-## Hoa hồng F1 + ví (17/11/2026 — Step 8; F2 bỏ từ 10/12/2026; CHƯA có rút tiền, sổ hoa hồng tổng A12, xuất Excel)
+## Hoa hồng F1 + ví (17/11/2026 — Step 8; F2 bỏ từ 10/12/2026; rút tiền có từ 14/12/2026; CHƯA có sổ hoa hồng tổng A12, xuất Excel)
 
 - Chủ dự án chốt 17/11/2026: giá sản phẩm đã gồm thuế nên **không tách VAT khi tính hoa hồng**; hoa hồng tính trên tiền
   hàng (không gồm phí ship) trừ 5% phí doanh nghiệp; cộng ví **ngay khi xác nhận thanh toán**. Ví dụ của chủ dự án: tiền hàng
@@ -266,6 +266,18 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
 - Hiển thị: `/tai-khoan/vi` có nút Nạp tiền / Chuyển tiền (ví tái tiêu dùng) và Chuyển sang ví tái tiêu dùng (ví rút tiền),
   link "Lịch sử giao dịch ví" → `/tai-khoan/vi/giao-dich?vi=cash|reconsume` (mọi bút toán). Admin: chi tiết thành viên có thẻ
   "Giao dịch ví gần đây" (10 bút toán khác hoa hồng); chi tiết đơn ghi "Hình thức". Test: `tests/Feature/ReconsumeWalletTest.php`.
+- **Rút tiền** (14/12/2026 — Step 9, `App\Services\Withdrawals`, model `Withdrawal`, bảng `withdrawals` +
+  `wallet_transactions.withdrawal_id`). Điều kiện (`Withdrawals::error`): không bị khóa, **KYC đã duyệt**, số tiền ≥
+  `min_withdraw` (500.000 đ) và ≤ số dư **ví rút tiền**, **không có lệnh đang mở** (pending / approved). Thành viên
+  `/tai-khoan/vi/rut-tien` (`Frontend\WithdrawalController`): checklist điều kiện, tài khoản nhận = **snapshot KYC lúc tạo
+  lệnh** (che số), số tiền + mật khẩu đăng nhập → lệnh `RUT` + 8 ký tự, **trừ ví ngay** (`withdraw` −), tự hủy khi còn chờ duyệt
+  (`withdraw_refund` +). Admin **Withdrawals** (`/backend/withdrawal`, `Backend\WithdrawalController`, quyền `withdrawal`,
+  `withdrawal/approve` duyệt + từ chối, `withdrawal/paid`, `withdrawal/export`; RoleSeeder cho Kế toán): tab Chờ duyệt (mặc
+  định, cũ trước) / Chờ chuyển khoản / Đã chuyển / Từ chối / Đã hủy / Tất cả; chi tiết có nút sao chép số tiền / STK / tên /
+  nội dung (= mã lệnh), cảnh báo khi KYC hiện tại khác STK trên lệnh; duyệt → **Đã chuyển khoản** (mã giao dịch unique trong
+  `withdrawals`); từ chối (lý do) → hoàn ví. Lệnh đã chuyển không hoàn tác. **Không trừ thuế / phí khi rút** (thuế 10% trừ lúc
+  hoa hồng vào ví). Dashboard có 2 ô việc cần làm; thông báo `withdrawal_requested` (không chứa STK). Test:
+  `tests/Feature/WithdrawalTest.php`.
 
 ## Đồng chia (25/11/2026 — chốt trong document/dong-chia-va-thuong-nam.html)
 
@@ -534,7 +546,7 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
   `commission`, `withdrawal`); nhãn "Đổi sau khi duyệt KYC" khi QR tải sau `reviewed_at` của hồ sơ đã duyệt
   (`Member::qrChangedAfterKyc()`) — đối chiếu lại trước khi chuyển tiền. Test: `tests/Feature/MemberProfileTest.php`.
 
-## KYC thành viên (16/11/2026 — phần KYC của Step 9; ví / rút tiền chưa làm)
+## KYC thành viên (16/11/2026 — phần KYC của Step 9; rút tiền làm 14/12/2026)
 - Luồng: thành viên vào Tài khoản → **Xác minh tài khoản (KYC)** `/tai-khoan/kyc` → nhập họ tên theo CCCD, số CCCD (12 số),
   ngày sinh, ngân hàng (`config/banks.php`) + số tài khoản + tên chủ tài khoản, tải ảnh 2 mặt CCCD → gửi. Quản trị duyệt ở
   `/backend/kyc` (A11, menu KYC): **Duyệt** (có ô tick "Kích hoạt tài khoản thành viên" — mặc định tick khi tài khoản chưa

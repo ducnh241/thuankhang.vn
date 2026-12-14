@@ -120,10 +120,11 @@
       <li><a href="#chuyen-tien">6. Chuyển tiền cho thành viên khác</a></li>
       <li><a href="#nap-tien">7. Nạp tiền vào ví</a></li>
       <li><a href="#chuyen-vi">8. Chuyển ví rút → ví tái tiêu dùng</a></li>
-      <li><a href="#tong-hop">9. Bảng tổng hợp dòng tiền</a></li>
-      <li><a href="#doi-chieu">10. Admin đối chiếu ở đâu</a></li>
-      <li><a href="#hoi-dap">11. Hỏi đáp cho support</a></li>
-      <li><a href="#chua-co">12. Chưa có trong hệ thống</a></li>
+      <li><a href="#rut-tien">9. Rút tiền về ngân hàng</a></li>
+      <li><a href="#tong-hop">10. Bảng tổng hợp dòng tiền</a></li>
+      <li><a href="#doi-chieu">11. Admin đối chiếu ở đâu</a></li>
+      <li><a href="#hoi-dap">12. Hỏi đáp cho support</a></li>
+      <li><a href="#chua-co">13. Chưa có trong hệ thống</a></li>
     </ol>
   </nav>
 
@@ -131,7 +132,7 @@
     <header class="doc">
       <h1>Hoa hồng, cấp bậc &amp; ví — quy trình và cách hệ thống xử lý</h1>
       <p>Tài liệu cho quản trị viên đối chiếu số liệu và cho bộ phận hỗ trợ giải đáp thành viên.</p>
-      <p>Cập nhật: 21/11/2026 · Áp dụng cho website Thuankhang.vn (Phase 1).</p>
+      <p>Cập nhật: 14/12/2026 (thêm Rút tiền) · Áp dụng cho website Thuankhang.vn (Phase 1).</p>
     </header>
 
     <!-- 1 -->
@@ -274,7 +275,7 @@
           <h4>Ví rút tiền</h4>
           <div>Nhận ≈ <strong>70%</strong> mỗi khoản hoa hồng.</div>
           <ul>
-            <li>Dùng để rút tiền về tài khoản ngân hàng (chức năng rút đang xây dựng — tối thiểu 500.000 đ, cần KYC).</li>
+            <li>Dùng để rút tiền về tài khoản ngân hàng (tối thiểu 500.000 đ, cần KYC — xem <a href="#rut-tien">mục 9</a>).</li>
             <li>Chuyển được sang ví tái tiêu dùng của chính mình (một chiều).</li>
             <li>Không dùng trực tiếp để mua hàng, không chuyển cho người khác.</li>
           </ul>
@@ -436,8 +437,43 @@
     </section>
 
     <!-- 9 -->
+    <section id="rut-tien">
+      <h2>9. Rút tiền về tài khoản ngân hàng</h2>
+      <h3>Điều kiện tạo lệnh rút</h3>
+      <ul>
+        <li>Tài khoản <strong>không bị khóa</strong>.</li>
+        <li>Hồ sơ <strong>KYC đã được duyệt</strong>. Tiền chỉ chuyển vào tài khoản ngân hàng trong hồ sơ KYC (chính chủ, trùng tên CCCD); thành viên không nhập tài khoản khác được.</li>
+        <li>Chỉ rút từ <strong>ví rút tiền</strong>. Số tiền từ <strong>500.000 đ</strong> (Tham số chung <em>Số tiền rút tối thiểu</em>) đến hết số dư ví rút tiền.</li>
+        <li><strong>Không có lệnh rút nào đang xử lý</strong> (chờ duyệt / chờ chuyển khoản). Mỗi lúc chỉ một lệnh.</li>
+        <li>Xác nhận bằng <strong>mật khẩu đăng nhập</strong>.</li>
+      </ul>
+      <p>Không trừ phí, không trừ thuế khi rút: thuế TNCN 10% đã khấu trừ lúc hoa hồng vào ví. Thành viên nhận đủ số tiền rút.</p>
+      <h3>Quy trình</h3>
+      <ol class="steps">
+        <li>Thành viên: <em>Tài khoản → Ví → Rút tiền</em>. Trang liệt kê điều kiện (đạt / chưa đạt), tài khoản nhận (che số), nhập số tiền + mật khẩu → tạo lệnh <code>RUT…</code>.</li>
+        <li>Hệ thống <strong>trừ ví rút tiền ngay</strong> (tạm giữ) — dòng <em>Rút tiền</em> (−) trong lịch sử ví. Kế toán nhận thông báo Telegram / email (nếu bật sự kiện <em>Có lệnh rút tiền mới</em>).</li>
+        <li>Kế toán: <em>Quản trị → Withdrawals</em> → mở lệnh → kiểm tra → <strong>Duyệt lệnh rút</strong> (trạng thái <em>Đã duyệt, chờ chuyển khoản</em>).</li>
+        <li>Kế toán chuyển khoản đúng số tiền, nội dung = mã lệnh (có nút sao chép số tiền / số tài khoản / tên / nội dung; xuất Excel tab <em>Chờ chuyển khoản</em> để chuyển hàng loạt) → nhập <strong>mã giao dịch</strong> → <strong>Đã chuyển khoản</strong>.</li>
+      </ol>
+      <h3>Từ chối / hủy</h3>
+      <ul>
+        <li>Kế toán <strong>từ chối</strong> lệnh chờ duyệt hoặc đã duyệt chưa chuyển (bắt buộc lý do) → <strong>hoàn đủ</strong> vào ví rút tiền (dòng <em>Hoàn tiền lệnh rút</em> (+)). Thành viên thấy lý do ở trang Rút tiền.</li>
+        <li>Thành viên <strong>tự hủy</strong> được khi lệnh còn <em>Chờ duyệt</em> → hoàn đủ vào ví. Lệnh đã duyệt thì không tự hủy được nữa.</li>
+        <li>Lệnh <em>Đã chuyển khoản</em> là xong, không hoàn tác.</li>
+      </ul>
+      <div class="table-wrap"><table>
+        <tr><th>Quyền (Nhóm quyền → Tài chính)</th><th>Được làm</th></tr>
+        <tr><td>Rút tiền</td><td>Xem danh sách, chi tiết lệnh</td></tr>
+        <tr><td>Duyệt / từ chối</td><td>Duyệt lệnh, từ chối (hoàn ví)</td></tr>
+        <tr><td>Đánh dấu đã chuyển</td><td>Nhập mã giao dịch, chuyển lệnh sang <em>Đã chuyển khoản</em></td></tr>
+        <tr><td>Xuất danh sách</td><td>Xuất Excel theo tab đang xem</td></tr>
+      </table></div>
+      <div class="warn"><strong>Chuyển đúng tài khoản trên lệnh</strong>Tài khoản trên lệnh là tài khoản trong KYC lúc thành viên tạo lệnh. Nếu KYC được duyệt lại với tài khoản khác, trang chi tiết lệnh hiện cảnh báo — đối chiếu trước khi chuyển.</div>
+    </section>
+
+    <!-- 10 -->
     <section id="tong-hop">
-      <h2>9. Bảng tổng hợp dòng tiền</h2>
+      <h2>10. Bảng tổng hợp dòng tiền</h2>
       <div class="table-wrap"><table>
         <tr><th>Sự kiện</th><th>Ví rút tiền</th><th>Ví tái tiêu dùng</th><th>Doanh số / lên cấp</th><th>Sinh hoa hồng F1</th><th>Cần duyệt</th></tr>
         <tr><td>Đơn tuyến dưới được thanh toán (người hưởng)</td><td>+ ≈70% hoa hồng</td><td>+ 20% hoa hồng</td><td>—</td><td>—</td><td>Theo đơn</td></tr>
@@ -446,6 +482,7 @@
         <tr><td>Nạp tiền</td><td>—</td><td>+ số thực nhận</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Kế toán xác nhận</td></tr>
         <tr><td>Chuyển cho người khác</td><td>—</td><td>− (người chuyển) / + (người nhận)</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Không (cần KYC + mật khẩu)</td></tr>
         <tr><td>Chuyển ví rút → tái tiêu dùng</td><td>−</td><td>+</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Không</td></tr>
+        <tr><td>Rút tiền về ngân hàng</td><td>− ngay khi tạo lệnh (từ chối / hủy: + hoàn lại)</td><td>—</td><td><span class="tag n">Không</span></td><td><span class="tag n">Không</span></td><td>Kế toán duyệt + chuyển khoản</td></tr>
         <tr><td>Thưởng tháng (nhóm nhỏ)</td><td>+ 100%</td><td>—</td><td>—</td><td>—</td><td>Kế toán duyệt (từ ngày 1 tháng sau)</td></tr>
         <tr><td>Thưởng cuối năm (nhóm nhỏ cả năm)</td><td>+ ≈70%</td><td>+ 20%</td><td>—</td><td>—</td><td>Kế toán duyệt (từ 01/01 năm sau)</td></tr>
       </table></div>
@@ -459,15 +496,16 @@
         <tr><td>Nạp tiền</td><td>Tái tiêu dùng</td><td>+</td><td>Mã lệnh nạp</td></tr>
         <tr><td>Chuyển tiền đi / Nhận tiền chuyển</td><td>Tái tiêu dùng</td><td>− / +</td><td>Tên + mã giới thiệu bên kia</td></tr>
         <tr><td>Chuyển sang ví tái tiêu dùng / Chuyển từ ví rút tiền</td><td>Rút tiền / Tái tiêu dùng</td><td>− / +</td><td>—</td></tr>
+        <tr><td>Rút tiền / Hoàn tiền lệnh rút</td><td>Rút tiền</td><td>− / +</td><td>Mã lệnh rút</td></tr>
         <tr><td>Đồng chia</td><td>Tái tiêu dùng</td><td>+</td><td>Tháng + nhóm (cấp); cộng khi kế toán duyệt ngày 1–5 tháng sau — xem màn hình Quản trị → Profit sharing</td></tr>
         <tr><td>Thưởng tháng</td><td>Rút tiền</td><td>+</td><td>Tháng, nhóm nhỏ × %; cộng khi kế toán duyệt — Quản trị → KPI bonus</td></tr>
         <tr><td>Thưởng cuối năm</td><td>Rút tiền / Tái tiêu dùng</td><td>+</td><td>Năm, nhóm nhỏ cả năm × %; chia như hoa hồng (đã trừ 10% thuế); cộng khi kế toán duyệt — Quản trị → KPI bonus</td></tr>
       </table></div>
     </section>
 
-    <!-- 10 -->
+    <!-- 11 -->
     <section id="doi-chieu">
-      <h2>10. Admin đối chiếu ở đâu</h2>
+      <h2>11. Admin đối chiếu ở đâu</h2>
       <div class="table-wrap"><table>
         <tr><th>Cần xem</th><th>Vào đâu (quản trị)</th><th>Quyền</th></tr>
         <tr><td>Số dư hai ví, tổng hoa hồng, thuế đã trừ của một thành viên</td><td>Members → mở thành viên → thẻ <em>Ví hoa hồng</em></td><td>Thành viên</td></tr>
@@ -476,8 +514,9 @@
         <tr><td>Hoa hồng của một đơn (người hưởng, cấp, tỉ lệ, cơ sở, phần chia)</td><td>Orders → mở đơn → thẻ <em>Hoa hồng</em></td><td>Đơn hàng</td></tr>
         <tr><td>Đơn trả bằng ví hay chuyển khoản, mã giao dịch, ai xác nhận</td><td>Orders → mở đơn → thẻ <em>Thanh toán</em> (dòng <em>Hình thức</em>)</td><td>Đơn hàng</td></tr>
         <tr><td>Lệnh nạp, ảnh bill, mã giao dịch, số thực nhận, lịch sử xử lý</td><td>Wallet top-ups → mở lệnh</td><td>Nạp ví tái tiêu dùng</td></tr>
+        <tr><td>Lệnh rút: tài khoản nhận, duyệt / từ chối, mã giao dịch đã chuyển, xuất Excel danh sách cần chuyển</td><td>Withdrawals → mở lệnh</td><td>Rút tiền</td></tr>
         <tr><td>Doanh số cộng dồn, cấp hiện tại, lịch sử lên cấp</td><td>Members → mở thành viên</td><td>Thành viên</td></tr>
-        <tr><td>Trạng thái KYC (điều kiện chuyển tiền)</td><td>KYC</td><td>KYC</td></tr>
+        <tr><td>Trạng thái KYC (điều kiện chuyển tiền / rút tiền)</td><td>KYC</td><td>KYC</td></tr>
         <tr><td>Thưởng tháng / cuối năm: hai nhánh, nhóm nhỏ, F1, bậc, ai trong nhánh góp bao nhiêu; duyệt cộng ví</td><td>KPI bonus → chọn tháng / năm → <em>Cách tính</em></td><td>Thưởng KPI (xem) / Duyệt bảng thưởng</td></tr>
         <tr><td>Ai đã làm gì, lúc nào</td><td>Audit log (nhật ký hệ thống)</td><td>Nhật ký hệ thống</td></tr>
         <tr><td>Mốc cấp, bảng tỉ lệ, phí doanh nghiệp, % tái tiêu dùng, % thuế, hạn thanh toán</td><td>Configuration → Levels / Commission rates / KPI tiers / Parameters</td><td>Theo từng mục cấu hình</td></tr>
@@ -492,9 +531,9 @@
       </ol>
     </section>
 
-    <!-- 11 -->
+    <!-- 12 -->
     <section id="hoi-dap">
-      <h2>11. Hỏi đáp cho support</h2>
+      <h2>12. Hỏi đáp cho support</h2>
       <details><summary>Sao tôi không nhận được hoa hồng đơn của người tôi giới thiệu?</summary>
         <p>Kiểm tra lần lượt:</p>
         <ol>
@@ -507,6 +546,9 @@
       <details><summary>Sao hoa hồng tính trên số nhỏ hơn giá trị đơn?</summary><p>Cơ sở hoa hồng = tiền hàng trừ 5% phí doanh nghiệp; không tính phí giao hàng. Ví dụ đơn 3.000.000 đ → cơ sở 2.850.000 đ.</p></details>
       <details><summary>Tỉ lệ của tôi là bao nhiêu? Sao lần này khác lần trước?</summary><p>Tỉ lệ theo cấp <strong>của chính người nhận hoa hồng</strong> tại lúc đơn được thanh toán, và theo bảng tỉ lệ có hiệu lực lúc đó. Thành viên lên cấp hoặc công ty đổi bảng tỉ lệ thì các đơn sau tính theo tỉ lệ mới; đơn cũ giữ nguyên.</p></details>
       <details><summary>Tôi mua bao nhiêu thì lên cấp? Tôi có bị xuống cấp không?</summary><p>Xem mốc ở <a href="#cap-bac">mục 2</a>. Doanh số chỉ tính tiền tự mua (đơn đã thanh toán, gồm cả đơn trả bằng ví). Không bao giờ bị xuống cấp.</p></details>
+      <details><summary>Tôi không rút tiền được</summary><p>Trang <em>Ví → Rút tiền</em> hiện điều kiện nào chưa đạt: KYC chưa duyệt, ví rút tiền dưới 500.000 đ, hoặc đang có một lệnh rút chưa xử lý xong (chờ lệnh đó xong hoặc tự hủy nếu còn chờ duyệt).</p></details>
+      <details><summary>Tôi tạo lệnh rút rồi mà ví bị trừ, chưa thấy tiền về</summary><p>Ví bị trừ ngay khi tạo lệnh (tạm giữ). Tiền về tài khoản khi kế toán duyệt và chuyển khoản — trạng thái lệnh hiện ở trang Rút tiền. Nếu lệnh bị từ chối hoặc thành viên tự hủy, tiền được trả lại ví rút tiền.</p></details>
+      <details><summary>Rút tiền có bị trừ thuế / phí không?</summary><p>Không. Thuế TNCN 10% đã khấu trừ lúc hoa hồng vào ví; khi rút thành viên nhận đủ số tiền rút.</p></details>
       <details><summary>Rút tiền ở ví tái tiêu dùng được không?</summary><p>Không. Ví tái tiêu dùng chỉ để mua hàng hoặc chuyển cho thành viên khác.</p></details>
       <details><summary>Chuyển từ ví tái tiêu dùng về ví rút tiền được không?</summary><p>Không. Chỉ chuyển được chiều ví rút tiền → ví tái tiêu dùng.</p></details>
       <details><summary>Ví có tiền nhưng không chọn được "Ví tái tiêu dùng" khi thanh toán</summary><p>Số dư phải đủ <strong>toàn bộ</strong> tổng đơn; không trả một phần bằng ví. Trang thanh toán ghi rõ số tiền còn thiếu. Thành viên nạp thêm, chuyển thêm từ ví rút tiền, hoặc chọn chuyển khoản.</p></details>
@@ -524,11 +566,10 @@
       <details><summary>Tiền nạp có được tính doanh số / hoa hồng không?</summary><p>Không. Chỉ khi dùng tiền trong ví để mua hàng thì đơn đó mới tính doanh số và sinh hoa hồng cho tuyến trên.</p></details>
     </section>
 
-    <!-- 12 -->
+    <!-- 13 -->
     <section id="chua-co">
-      <h2>12. Chưa có trong hệ thống (tính đến 10/12/2026)</h2>
+      <h2>13. Chưa có trong hệ thống (tính đến 14/12/2026)</h2>
       <ul>
-        <li><strong>Rút tiền</strong> từ ví rút tiền về ngân hàng (quy định đã chốt: tối thiểu 500.000 đ, cần KYC).</li>
         <li>Hủy / hoàn tiền đơn đã thanh toán, thu hồi hoa hồng.</li>
         <li>Điều chỉnh số dư ví tay trong quản trị.</li>
         <li>Tự động xác nhận chuyển khoản qua webhook ngân hàng (hiện kế toán xác nhận tay).</li>

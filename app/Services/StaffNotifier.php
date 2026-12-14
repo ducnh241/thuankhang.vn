@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\MemberKyc;
 use App\Models\Order;
 use App\Models\WalletTopup;
+use App\Models\Withdrawal;
 use App\Support\Money;
 use App\Support\NotificationSettings;
 use App\Support\SiteSettings;
@@ -70,6 +71,20 @@ class StaffNotifier
                 'Số tiền: '.Money::format($topup->amount).' đ · Nội dung chuyển khoản: '.$topup->code,
                 'Thành viên: '.$topup->member->full_name.' (mã '.$topup->member->referral_code.')',
                 'Xác nhận: '.route('backend.wallet-topups.show', $topup),
+            ],
+        ]);
+    }
+
+    /** Thành viên tạo lệnh rút tiền → kế toán vào duyệt và chuyển khoản. Tin không chứa số tài khoản. */
+    public static function withdrawalRequested(Withdrawal $withdrawal): void
+    {
+        self::notify('withdrawal_requested', fn () => [
+            'subject' => 'Lệnh rút tiền mới — '.$withdrawal->code,
+            'icon' => '💸',
+            'lines' => [
+                'Số tiền: '.Money::format($withdrawal->amount).' đ · Ngân hàng: '.$withdrawal->bank_name,
+                'Thành viên: '.$withdrawal->member->full_name.' (mã '.$withdrawal->member->referral_code.')',
+                'Duyệt: '.route('backend.withdrawals.show', $withdrawal),
             ],
         ]);
     }

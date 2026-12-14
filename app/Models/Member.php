@@ -122,6 +122,12 @@ class Member extends Authenticatable
         return $this->hasMany(WalletTransaction::class)->latest('id');
     }
 
+    /** Lệnh rút tiền (14/12/2026 — App\Services\Withdrawals). */
+    public function withdrawals(): HasMany
+    {
+        return $this->hasMany(Withdrawal::class);
+    }
+
     /** Lệnh nạp ví tái tiêu dùng (mới nhất trước). */
     public function walletTopups(): HasMany
     {

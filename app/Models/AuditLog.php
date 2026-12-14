@@ -53,10 +53,11 @@ class AuditLog extends Model
         WalletTopup::class => 'Lệnh nạp ví',
         ProfitSharePeriod::class => 'Đồng chia',
         KpiBonusPeriod::class => 'Thưởng KPI',
+        Withdrawal::class => 'Lệnh rút tiền',
     ];
 
     /** Loại trong SUBJECTS nhưng không gắn observer: controller tự ghi một dòng tóm tắt (vd cả phiên bản tỉ lệ). */
-    public const MANUAL_SUBJECTS = [CommissionRate::class, Order::class, ProductReview::class, ApiToken::class, MemberKyc::class, WalletTopup::class, ProfitSharePeriod::class, KpiBonusPeriod::class];
+    public const MANUAL_SUBJECTS = [CommissionRate::class, Order::class, ProductReview::class, ApiToken::class, MemberKyc::class, WalletTopup::class, ProfitSharePeriod::class, KpiBonusPeriod::class, Withdrawal::class];
 
     protected $fillable = [
         'user_id', 'user_name', 'action', 'auditable_type', 'auditable_id', 'description', 'changes',

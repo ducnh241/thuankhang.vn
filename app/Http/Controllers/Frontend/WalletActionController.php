@@ -116,7 +116,7 @@ class WalletActionController extends Controller
                 WalletTransaction::WALLET_RECONSUME => $member->walletBalance(WalletTransaction::WALLET_RECONSUME),
             ],
             'rows' => $member->walletTransactions()->when($wallet, fn ($q) => $q->where('wallet', $wallet))
-                ->with(['order:id,code', 'topup:id,code', 'counterpart:id,full_name,referral_code'])
+                ->with(['order:id,code', 'topup:id,code', 'withdrawal:id,code', 'counterpart:id,full_name,referral_code'])
                 ->paginate(30)->withQueryString(),
         ]);
     }

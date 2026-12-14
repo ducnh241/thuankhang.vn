@@ -19,7 +19,8 @@ use RuntimeException;
  *   - payOrder: trừ ví tái tiêu dùng khi mua hàng (CheckoutController, cùng transaction tạo đơn);
  *   - transfer: chuyển ví tái tiêu dùng cho thành viên khác theo mã giới thiệu (người chuyển phải đã duyệt KYC);
  *   - convert: chuyển từ ví rút tiền sang ví tái tiêu dùng (một chiều);
- *   - creditTopup: cộng tiền nạp đã được kế toán xác nhận (TopupPayment).
+ *   - creditTopup: cộng tiền nạp đã được kế toán xác nhận (TopupPayment);
+ *   - rút tiền: trừ / hoàn ví rút tiền theo lệnh rút (App\Services\Withdrawals).
  * Khóa thành viên luôn theo thứ tự id tăng dần (giống CommissionEngine) để hai thao tác chạy cùng lúc không khóa chéo nhau.
  */
 class Wallet
@@ -35,7 +36,7 @@ class Wallet
     /**
      * Ghi một bút toán. Gọi TRONG transaction, dòng thành viên đã khóa. Số dư sau bút toán âm → ném lỗi (transaction quay lại).
      *
-     * @param  array{order_id?: int, topup_id?: int, counterpart_id?: int}  $links
+     * @param  array{order_id?: int, topup_id?: int, withdrawal_id?: int, counterpart_id?: int}  $links
      */
     public static function post(Member $member, string $wallet, string $type, int $amount, string $note, array $links = []): WalletTransaction
     {

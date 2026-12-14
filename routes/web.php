@@ -20,6 +20,7 @@ use App\Http\Controllers\Frontend\TeamController;
 use App\Http\Controllers\Frontend\WalletActionController;
 use App\Http\Controllers\Frontend\WalletController;
 use App\Http\Controllers\Frontend\WalletTopupController;
+use App\Http\Controllers\Frontend\WithdrawalController;
 use App\Http\Middleware\CaptureReferralCode;
 use App\Http\Middleware\EnsureMemberActive;
 use App\Models\Category;
@@ -63,6 +64,10 @@ Route::middleware(CaptureReferralCode::class)->group(function () {
         Route::post('tai-khoan/vi/chuyen-tien', [WalletActionController::class, 'transfer'])->name('member.wallet.transfer.store')->middleware('throttle:10,1');
         Route::get('tai-khoan/vi/chuyen-vi', [WalletActionController::class, 'convertForm'])->name('member.wallet.convert');
         Route::post('tai-khoan/vi/chuyen-vi', [WalletActionController::class, 'convert'])->name('member.wallet.convert.store')->middleware('throttle:10,1');
+        // Rút tiền từ ví rút tiền (14/12/2026)
+        Route::get('tai-khoan/vi/rut-tien', [WithdrawalController::class, 'index'])->name('member.withdrawals.index');
+        Route::post('tai-khoan/vi/rut-tien', [WithdrawalController::class, 'store'])->name('member.withdrawals.store')->middleware('throttle:10,1');
+        Route::post('tai-khoan/vi/rut-tien/{withdrawal}/huy', [WithdrawalController::class, 'cancel'])->name('member.withdrawals.cancel')->middleware('throttle:10,1');
         Route::get('tai-khoan/vi/nap-tien', [WalletTopupController::class, 'index'])->name('member.topups.index');
         Route::post('tai-khoan/vi/nap-tien', [WalletTopupController::class, 'store'])->name('member.topups.store')->middleware('throttle:10,1');
         Route::get('tai-khoan/vi/nap-tien/{topup}', [WalletTopupController::class, 'show'])->name('member.topups.show');

@@ -16,6 +16,7 @@ use App\Models\ProductReview;
 use App\Models\ProfitSharePeriod;
 use App\Models\User;
 use App\Models\WalletTopup;
+use App\Models\Withdrawal;
 use App\Services\DashboardMetrics;
 use App\Services\ProfitShare;
 use Carbon\CarbonImmutable;
@@ -186,6 +187,10 @@ class DashboardController extends Controller
         }
         if ($can('wallet_topup')) {
             $items['topups'] = ['Lệnh nạp ví chờ xác nhận', WalletTopup::where('status', WalletTopup::STATUS_AWAITING)->count(), 'Thành viên đã gửi bill', route('backend.wallet-topups.index')];
+        }
+        if ($can('withdrawal')) {
+            $items['withdrawals'] = ['Lệnh rút chờ duyệt', Withdrawal::where('status', Withdrawal::STATUS_PENDING)->count(), 'Thành viên rút từ ví rút tiền', route('backend.withdrawals.index')];
+            $items['withdrawals_approved'] = ['Lệnh rút chờ chuyển khoản', Withdrawal::where('status', Withdrawal::STATUS_APPROVED)->count(), 'Đã duyệt, chưa chuyển tiền', route('backend.withdrawals.index', ['tab' => Withdrawal::STATUS_APPROVED])];
         }
         if ($can('profit_share')) {
             $period = CarbonImmutable::today()->startOfMonth()->subMonthNoOverflow()->format('Y-m');
