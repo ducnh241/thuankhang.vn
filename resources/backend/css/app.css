@@ -2958,18 +2958,23 @@ a.project-thumb:hover {
 /* Nút có icon trong góc phải tiêu đề khung (vd "Dự án mới", "Thêm khoản thu") và trong thông báo trống: icon và chữ
    cùng một đường giữa như nút trên thanh trên cùng (.page-topbar .ant-btn) — template chỉ canh cho thanh trên cùng và
    vài trang riêng (#products…), ở đây icon thấp hơn chữ ~2px. Nút <a> cỡ thường: Ant bỏ padding-top (đẩy nội dung lên). */
+/* Cùng cách canh cho nút icon + chữ trong thân khung (vd "Lưu hoá đơn", "Mở hoá đơn", "Xác nhận đã thanh toán" ở trang đơn).
+   Nút đang ẩn vẫn ẩn: tiện ích Tailwind (hidden, max-sm:hidden) là !important, [hidden] của Ant cũng !important. */
 .ant-card-extra .ant-btn,
-.ant-empty-footer .ant-btn {
+.ant-empty-footer .ant-btn,
+.ant-card-body .ant-btn:not(.ant-btn-icon-only) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 .ant-card-extra .ant-btn > .anticon,
-.ant-empty-footer .ant-btn > .anticon {
+.ant-empty-footer .ant-btn > .anticon,
+.ant-card-body .ant-btn:not(.ant-btn-icon-only) > .anticon {
   line-height: 0;
 }
 .ant-card-extra a.ant-btn:not(.ant-btn-sm),
-.ant-empty-footer a.ant-btn:not(.ant-btn-sm) {
+.ant-empty-footer a.ant-btn:not(.ant-btn-sm),
+.ant-card-body a.ant-btn:not(.ant-btn-sm, .ant-btn-lg, .ant-btn-icon-only) {
   padding-top: 4px;
   line-height: 1.5715;
 }

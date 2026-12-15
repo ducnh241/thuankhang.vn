@@ -2,7 +2,8 @@
 
 {{-- Chi tiết đơn (A8): sản phẩm (snapshot lúc đặt) + tiền, thanh toán, nhận hàng, lịch sử; cột phụ: thành viên đặt, xác nhận
      đã thanh toán / chưa nhận được tiền (order/confirm_payment), chuyển Đang giao → Hoàn tất (order/status), hủy đơn chưa
-     thanh toán (order/cancel, bắt buộc lý do). Nhiều form trên trang: lỗi phân biệt bằng trường ẩn _form. --}}
+     thanh toán (order/cancel, bắt buộc lý do), link hoá đơn điện tử (order/invoice, đơn đã thanh toán).
+     Nhiều form trên trang: lỗi phân biệt bằng trường ẩn _form. --}}
 @php
     use App\Models\Order;
     use App\Support\Money;
@@ -32,6 +33,7 @@
     <span class="page-topbar-sep" aria-hidden="true">/</span>
     <h1 class="page-topbar-title font-mono">{{ $order->code }}</h1>
     <span class="ant-tag ant-tag-{{ Order::STATUS_COLORS[$status] }} m-0" id="order-status">{{ $order->statusLabel() }}</span>
+    @if ($order->hasInvoice())<span class="ant-tag ant-tag-cyan m-0 max-sm:hidden" id="order-invoiced">Đã xuất hoá đơn</span>@endif
   </div>
   <div class="page-topbar-right">
     <a href="{{ route('backend.orders.preview', $order) }}" target="_blank" rel="noopener" class="ant-btn" id="order-preview" title="Xem đơn đúng như khách thấy trên website (chỉ xem)">{{ ant_icon('eye') }}<span class="max-sm:hidden">Xem trên website</span></a>
@@ -111,6 +113,8 @@
               </dd>
               <dt>Xác nhận</dt><dd>{{ $order->paid_at->format('d/m/Y H:i') }} · {{ $order->confirmer?->name ?? 'Hệ thống' }}</dd>
               @if ($order->payment_note)<dt>Ghi chú</dt><dd>{{ $order->payment_note }}</dd>@endif
+              {{-- Email của thành viên đặt hàng (hồ sơ hiện tại, đơn không lưu email riêng) — để gửi hoá đơn --}}
+              <dt>Email người đặt</dt><dd class="break-all" data-member-email>@if ($order->member?->email)<a href="mailto:{{ $order->member->email }}">{{ $order->member->email }}</a>@else<span class="{{ $muted }}">Chưa có email</span>@endif</dd>
             @else
               <dt>Nguồn hủy</dt><dd>{{ Order::CANCEL_SOURCES[$order->isOverdue() ? Order::CANCEL_EXPIRED : $order->cancel_source] ?? '—' }}</dd>
               <dt>Lý do</dt><dd>{{ $order->cancelReasonText() ?: '—' }}</dd>
@@ -216,13 +220,14 @@
       <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Lịch sử</div></div></div>
       <div class="ant-card-body">
         @php
-          // Gộp mốc trạng thái + nhật ký + các lần đổi sản phẩm, xếp theo thời gian. Nhật ký đổi sản phẩm thay bằng bản tóm tắt
-          // (chỉ phần thay đổi) lấy từ order_exchanges.
+          // Gộp mốc trạng thái + nhật ký + các lần đổi sản phẩm, mới nhất lên trên. Nhật ký đổi sản phẩm thay bằng bản tóm tắt
+          // (chỉ phần thay đổi) lấy từ order_exchanges. Cùng một giây: xếp theo thứ tự ghi (seq), cái ghi sau ở trên, mốc trạng thái dưới cùng.
           $events = collect($timeline)->map(fn ($time, $label) => ['time' => $time, 'actor' => null, 'text' => $label])->values()
+              ->map(fn ($e, $i) => [...$e, 'seq' => $i - 100]) // mốc trạng thái theo đúng thứ tự trong $timeline, dưới mọi nhật ký
               ->concat($history->reject(fn ($log) => str_starts_with((string) $log->description, 'Đổi sản phẩm đơn'))
-                  ->map(fn ($log) => ['time' => $log->created_at, 'actor' => $log->actorName(), 'text' => $log->description ?: $log->actionLabel()]))
-              ->concat($order->exchanges->map(fn ($ex) => ['time' => $ex->created_at, 'actor' => $ex->actorName(), 'text' => 'Đổi sản phẩm: '.$ex->summary().' · Lý do: '.$ex->reason]))
-              ->filter(fn ($e) => $e['time'])->sortBy(fn ($e) => $e['time']->getTimestamp())->values();
+                  ->map(fn ($log) => ['time' => $log->created_at, 'seq' => $log->id, 'actor' => $log->actorName(), 'text' => $log->description ?: $log->actionLabel()]))
+              ->concat($order->exchanges->map(fn ($ex) => ['time' => $ex->created_at, 'seq' => PHP_INT_MAX, 'actor' => $ex->actorName(), 'text' => 'Đổi sản phẩm: '.$ex->summary().' · Lý do: '.$ex->reason]))
+              ->filter(fn ($e) => $e['time'])->sort(fn ($a, $b) => [$b['time']->getTimestamp(), $b['seq']] <=> [$a['time']->getTimestamp(), $a['seq']])->values();
         @endphp
         @foreach ($events as $event)
           <div @class(['flex flex-wrap gap-x-2 text-sm', 'mt-2' => ! $loop->first]) data-event>
@@ -251,6 +256,43 @@
         @endif
       </div>
     </div>
+
+    {{-- Hoá đơn điện tử: link file do phần mềm xuất hoá đơn sinh ra, Kế toán dán vào (order/invoice). Có link = đã xuất hoá đơn. --}}
+    @if ($order->canInvoice() || $order->hasInvoice())
+      @php $canInvoice = $order->canInvoice() && $me->can('order/invoice'); @endphp
+      <div class="ant-card ant-card-bordered" data-card="invoice">
+        <div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">Hoá đơn</div>
+          <div class="ant-card-extra">@if ($order->hasInvoice())<span class="ant-tag ant-tag-cyan m-0">Đã xuất</span>@else<span class="ant-tag m-0">Chưa xuất</span>@endif</div>
+        </div></div>
+        <div class="ant-card-body">
+          @if ($order->hasInvoice())
+            <a href="{{ $order->invoice_url }}" target="_blank" rel="noopener noreferrer" class="ant-btn ant-btn-block" id="invoice-link" title="{{ $order->invoice_url }}">{{ ant_icon('file-text') }}<span>Mở hoá đơn</span></a>
+            <div class="mt-2 text-xs {{ $muted }} break-all" data-invoice-host>{{ parse_url($order->invoice_url, PHP_URL_HOST) }}</div>
+            <div class="text-xs {{ $muted }}">Nhập lúc {{ $order->invoiced_at?->format('H:i d/m/Y') }}@if ($order->invoicer) · {{ $order->invoicer->name }}@endif</div>
+          @elseif (! $canInvoice)
+            <p class="m-0 {{ $muted }}">Chưa xuất hoá đơn.</p>
+          @endif
+          @if ($canInvoice)
+            <form method="POST" action="{{ route('backend.orders.invoice', $order) }}" @class(['ant-form ant-form-vertical', 'mt-4 border-t border-[#f0f0f0] pt-4' => $order->hasInvoice()]) novalidate id="invoice-form">
+              @csrf
+              @method('PUT')
+              <input type="hidden" name="_form" value="invoice" />
+              <div class="ant-row ant-form-item{{ $hasError('invoice', 'invoice_url') }}">
+                <div class="ant-col ant-form-item-label"><label for="invoice_url" title="Link hoá đơn">{{ $order->hasInvoice() ? 'Sửa link hoá đơn' : 'Link hoá đơn' }}</label></div>
+                <div class="ant-col ant-form-item-control">
+                  <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                    <input type="url" id="invoice_url" name="invoice_url" value="{{ $old('invoice', 'invoice_url', $order->invoice_url ?? '') }}" maxlength="1000" inputmode="url" autocomplete="off" spellcheck="false" class="ant-input" placeholder="https://… (link file hoá đơn từ phần mềm hoá đơn điện tử)" />
+                  </div></div>
+                  {{ $fieldError('invoice', 'invoice_url') }}
+                </div>
+              </div>
+              <button type="submit" class="ant-btn {{ $order->hasInvoice() ? '' : 'ant-btn-primary' }}">{{ ant_icon($order->hasInvoice() ? 'edit' : 'check-circle') }}<span>{{ $order->hasInvoice() ? 'Cập nhật hoá đơn' : 'Lưu hoá đơn' }}</span></button>
+              @if ($order->hasInvoice())<div class="mt-2 text-xs {{ $muted }}">Xoá trống ô rồi bấm cập nhật để gỡ hoá đơn. Có ghi nhật ký.</div>@endif
+            </form>
+          @endif
+        </div>
+      </div>
+    @endif
 
     {{-- Ảnh bill chuyển khoản khách tải lên khi bấm "Tôi đã chuyển khoản" — đối chiếu với sao kê trước khi xác nhận --}}
     @if ($order->hasBill())

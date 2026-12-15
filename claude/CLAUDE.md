@@ -374,6 +374,17 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
 - Nút "Xem trên website" (`backend.orders.preview`, quyền `order`): render `frontend.orders.show` với `adminPreview` — banner,
   ẩn form bill / hủy đơn và link "Đơn hàng của tôi". Test: `tests/Feature/OrderExchangeTest.php`.
 
+## Hoá đơn điện tử của đơn (15/12/2026)
+
+- Cột `orders.invoice_url` (link file hoá đơn do phần mềm hoá đơn điện tử sinh ra, chỉ http/https, ≤ 1000 ký tự), `invoiced_at`,
+  `invoiced_by`. Có link = "đã xuất hoá đơn" (`Order::hasInvoice()`, scope `invoiced()`). Chỉ nhập cho đơn đã thanh toán
+  (`Order::canInvoice()` = có `paid_at`). Nhập / sửa / để trống để gỡ ở thẻ "Hoá đơn" trang `backend/order/{code}`
+  (`PUT backend.orders.invoice`, khóa đơn, ghi AuditLog cũ → mới). Khách KHÔNG thấy link hoá đơn ở trang đơn của họ.
+- Quyền `order/invoice`: migration `2026_12_15_000001` tick cho nhóm có `order/confirm_payment` (Kế toán); RoleSeeder tick Kế toán.
+  Ai có quyền `order` đều thấy / mở được link.
+- Danh sách đơn: cột "Hoá đơn" — đơn đã thanh toán có nhãn "Đã xuất HĐ" / "Chưa xuất HĐ", chưa thanh toán "—"; nút lọc "Hoá đơn" (`?invoice=yes|no`) — "Chưa xuất" chỉ gồm đơn đã thanh toán.
+  Test: `tests/Feature/OrderInvoiceTest.php`.
+
 ## Live có đơn thật — KHÔNG xóa đơn; tính bù hoa hồng cho đơn cũ (17/11/2026)
 
 - Chủ dự án 17/11/2026: live đã có đơn thật (9 đơn lúc đó), **tuyệt đối không xóa đơn / không làm mất dữ liệu live**.

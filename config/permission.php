@@ -110,6 +110,7 @@ return [
             'status' => 'Cập nhật Đang giao / Hoàn tất',
             'cancel' => 'Huỷ đơn chưa thanh toán',
             'exchange' => 'Đổi sản phẩm trong đơn (tổng tiền không đổi)',
+            'invoice' => 'Nhập / sửa link hoá đơn điện tử',
         ],
     ],
     'review' => [

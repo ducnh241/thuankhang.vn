@@ -19,18 +19,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
  * Đơn hàng (A8): danh sách (tab trạng thái, tìm mã đơn / tên / SĐT, lọc điểm nhận hàng, hình thức, thời gian), chi tiết,
  * xác nhận đã thanh toán / chưa nhận được tiền (order/confirm_payment — Kế toán), chuyển Đã thanh toán → Đang giao → Hoàn tất
- * (order/status), hủy đơn chưa thanh toán có lý do (order/cancel).
+ * (order/status), hủy đơn chưa thanh toán có lý do (order/cancel), link hoá đơn điện tử + lọc đã / chưa xuất (order/invoice).
  * Mỗi thao tác ghi một dòng nhật ký (Order nằm trong AuditLog::MANUAL_SUBJECTS — không qua observer).
  */
 class OrderController extends Controller
 {
     public const PERIODS = ['today' => 'Hôm nay', '7d' => '7 ngày qua', '30d' => '30 ngày qua', 'month' => 'Tháng này'];
+
+    public const INVOICE_FILTERS = ['yes' => 'Đã xuất hoá đơn', 'no' => 'Chưa xuất hoá đơn'];
 
     public function index(Request $request): View|RedirectResponse
     {
@@ -39,12 +42,14 @@ class OrderController extends Controller
         $pointId = $this->queryString($request, 'pickup_point_id');
         $delivery = $this->queryString($request, 'delivery');
         $period = $this->queryString($request, 'period');
+        $invoice = $this->queryString($request, 'invoice');
         $filter = [
             'q' => $this->queryString($request, 'q'),
             'tab' => array_key_exists($tab, Order::STATUSES) ? $tab : '',
             'pickup_point_id' => ctype_digit($pointId) && $points->contains('id', (int) $pointId) ? $pointId : '',
             'delivery' => array_key_exists($delivery, Order::DELIVERIES) ? $delivery : '',
             'period' => array_key_exists($period, self::PERIODS) ? $period : '',
+            'invoice' => array_key_exists($invoice, self::INVOICE_FILTERS) ? $invoice : '',
         ];
 
         $base = Order::query()
@@ -64,7 +69,10 @@ class OrderController extends Controller
             ->when($filter['delivery'] !== '', fn ($q) => $q->where('delivery_type', $filter['delivery']))
             ->when($filter['period'] !== '', fn ($q) => $q->where('created_at', '>=', match ($filter['period']) {
                 'today' => today(), '7d' => today()->subDays(6), '30d' => today()->subDays(29), 'month' => today()->startOfMonth(),
-            }));
+            }))
+            // "Chưa xuất" chỉ tính đơn đã thanh toán (đơn chưa thu tiền thì chưa xuất hoá đơn được) — danh sách việc cần làm của Kế toán
+            ->when($filter['invoice'] === 'yes', fn ($q) => $q->invoiced())
+            ->when($filter['invoice'] === 'no', fn ($q) => $q->invoiced(false)->whereNotNull('paid_at'));
 
         $counts = ['' => (clone $base)->count()];
         foreach (array_keys(Order::STATUSES) as $status) {
@@ -88,7 +96,7 @@ class OrderController extends Controller
 
     public function show(Order $order): View
     {
-        $order->load(['member.level', 'items.product.cover', 'items.variant.image', 'pickupPoint', 'confirmer', 'commissions.beneficiary:id,full_name', 'exchanges']);
+        $order->load(['member.level', 'items.product.cover', 'items.variant.image', 'pickupPoint', 'confirmer', 'invoicer', 'commissions.beneficiary:id,full_name', 'exchanges']);
 
         return view('backend.orders.show', [
             'order' => $order,
@@ -249,6 +257,53 @@ class OrderController extends Controller
         return $result
             ? back()->with('success', 'Đã chuyển đơn '.$order->code.' sang “'.Order::labelFor($result, $order->delivery_type).'”.')
             : back()->with('error', 'Đơn đã đổi trạng thái trước đó. Vui lòng tải lại trang.');
+    }
+
+    /**
+     * Link hoá đơn điện tử (order/invoice): dán link file hoá đơn do phần mềm xuất hoá đơn sinh ra. Chỉ đơn đã thanh toán.
+     * Để trống = gỡ hoá đơn (đơn về "chưa xuất hoá đơn"). Chỉ nhận http/https — link mở ở tab mới.
+     */
+    public function invoice(Request $request, Order $order): RedirectResponse
+    {
+        $request->merge(['invoice_url' => is_string($request->input('invoice_url')) ? trim($request->input('invoice_url')) : $request->input('invoice_url')]);
+        $data = $request->validate([
+            'invoice_url' => ['nullable', 'string', 'max:1000', 'url:http,https'],
+        ], [
+            'invoice_url.url' => 'Link hoá đơn không hợp lệ (phải bắt đầu bằng http:// hoặc https://).',
+            'invoice_url.max' => 'Link hoá đơn quá dài (tối đa 1000 ký tự).',
+        ], ['invoice_url' => 'link hoá đơn']);
+        $url = $data['invoice_url'] ?: null;
+
+        $result = DB::transaction(function () use ($order, $url, $request) {
+            $order = Order::lockForUpdate()->findOrFail($order->id);
+            if (! $order->canInvoice()) {
+                return 'unpaid';
+            }
+            $old = $order->invoice_url;
+            if ($old === $url) {
+                return 'same';
+            }
+            $order->forceFill([
+                'invoice_url' => $url,
+                'invoiced_at' => $url ? now() : null,
+                'invoiced_by' => $url ? $request->user('web')->id : null,
+            ])->save();
+            AuditLog::record('updated', $order, ['old' => ['invoice_url' => $old], 'new' => ['invoice_url' => $url]],
+                'Đơn '.$order->code.': '.match (true) {
+                    $url === null => 'gỡ hoá đơn (link cũ: '.Str::limit($old, 200).').',
+                    $old === null => 'xuất hoá đơn — '.Str::limit($url, 200),
+                    default => 'cập nhật link hoá đơn — '.Str::limit($url, 200),
+                });
+
+            return $url === null ? 'removed' : ($old === null ? 'added' : 'updated');
+        });
+
+        return match ($result) {
+            'unpaid' => back()->with('error', 'Chỉ nhập hoá đơn cho đơn đã thanh toán.'),
+            'same' => back()->with('error', 'Link hoá đơn không thay đổi.'),
+            'removed' => back()->with('success', "Đã gỡ hoá đơn của đơn {$order->code}."),
+            default => back()->with('success', ($result === 'added' ? 'Đã lưu' : 'Đã cập nhật')." hoá đơn cho đơn {$order->code}."),
+        };
     }
 
     /** Hủy đơn chưa thanh toán (bắt buộc lý do — hiện cho thành viên ở trang đơn). */

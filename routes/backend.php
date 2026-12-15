@@ -95,7 +95,7 @@ Route::prefix('backend')->group(function () {
         Route::post('kyc/{kyc}/approve', [KycController::class, 'approve'])->name('kyc.approve')->can('kyc/review')->whereNumber('kyc');
         Route::post('kyc/{kyc}/reject', [KycController::class, 'reject'])->name('kyc.reject')->can('kyc/review')->whereNumber('kyc');
 
-        // Đơn hàng (A8; quyền: order, order/confirm_payment, order/status, order/cancel). URL theo mã đơn.
+        // Đơn hàng (A8; quyền: order, order/confirm_payment, order/status, order/cancel, order/invoice). URL theo mã đơn.
         Route::get('order', [OrderController::class, 'index'])->name('orders.index')->can('order');
         Route::get('order/{order}', [OrderController::class, 'show'])->name('orders.show')->can('order');
         Route::get('order/{order}/bill', [OrderController::class, 'bill'])->name('orders.bill')->can('order');
@@ -103,6 +103,7 @@ Route::prefix('backend')->group(function () {
         Route::post('order/{order}/reject-payment', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment')->can('order/confirm_payment');
         Route::post('order/{order}/status', [OrderController::class, 'status'])->name('orders.status')->can('order/status');
         Route::post('order/{order}/cancel', [OrderController::class, 'cancel'])->name('orders.cancel')->can('order/cancel');
+        Route::put('order/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice')->can('order/invoice');
         Route::get('order/{order}/exchange', [OrderController::class, 'exchangeForm'])->name('orders.exchange')->can('order/exchange');
         Route::post('order/{order}/exchange', [OrderController::class, 'exchange'])->name('orders.exchange.store')->can('order/exchange')->middleware('throttle:20,1');
         // Xem đơn như khách thấy trên website (chỉ xem)

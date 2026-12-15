@@ -27,10 +27,10 @@ class RoleSeeder extends Seeder
             'kyc', 'kyc/view_document', 'kyc/review',
         ],
 
-        // A9 Giao dịch ngân hàng (chỉ Kế toán được gán tay — mục 9.2), A12 Sổ hoa hồng, A13 Rút tiền; xem đơn + xác nhận thanh toán
+        // A9 Giao dịch ngân hàng (chỉ Kế toán được gán tay — mục 9.2), A12 Sổ hoa hồng, A13 Rút tiền; xem đơn + xác nhận thanh toán + link hoá đơn
         'Kế toán' => [
             'backend_access',
-            'order', 'order/confirm_payment',
+            'order', 'order/confirm_payment', 'order/invoice',
             'wallet_topup', 'wallet_topup/confirm',
             'profit_share', 'profit_share/approve',
             'kpi_bonus', 'kpi_bonus/approve',

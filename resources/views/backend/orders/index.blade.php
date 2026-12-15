@@ -3,7 +3,8 @@
 @section('title', 'Đơn hàng')
 
 {{-- Đơn hàng (A8), dựng như danh sách Thành viên: tab trạng thái (số theo bộ lọc; đơn mới quá hạn tính vào "Đã hủy"),
-     ô tìm (mã đơn / mã giao dịch / người nhận / thành viên / SĐT) + nút lọc điểm nhận hàng, hình thức, thời gian (list.js). --}}
+     ô tìm (mã đơn / mã giao dịch / người nhận / thành viên / SĐT) + nút lọc điểm nhận hàng, hình thức, thời gian, hoá đơn (list.js).
+     Cột "Hoá đơn": đơn đã thanh toán có nhãn "Đã xuất HĐ" / "Chưa xuất HĐ" (đơn chưa thanh toán: —); lọc "Chưa xuất" chỉ gồm đơn đã thanh toán. --}}
 @php
     use App\Models\Order;
     use App\Models\PickupPoint;
@@ -15,7 +16,8 @@
     $provinces = PickupPoint::provinces();
     $point = $filter['pickup_point_id'] !== '' ? $points->firstWhere('id', (int) $filter['pickup_point_id']) : null;
     $tabs = ['' => 'Tất cả', ...Order::STATUSES];
-    $hasFilter = $filter['q'] !== '' || $point || $filter['delivery'] !== '' || $filter['period'] !== '';
+    $invoiceFilters = \App\Http\Controllers\Backend\OrderController::INVOICE_FILTERS;
+    $hasFilter = $filter['q'] !== '' || $point || $filter['delivery'] !== '' || $filter['period'] !== '' || $filter['invoice'] !== '';
 @endphp
 
 @section('content')
@@ -58,6 +60,11 @@
         @else
           <button type="button" class="filter-pill" data-filter="period">Thời gian đặt{{ ant_icon('down') }}</button>
         @endif
+        @if ($filter['invoice'] !== '')
+          <span class="filter-pill is-applied"><button type="button" class="filter-pill-label" data-filter="invoice">Hoá đơn: {{ $invoiceFilters[$filter['invoice']] }}</button><a href="{{ $url(['invoice' => null]) }}" class="filter-pill-clear" aria-label="Bỏ lọc hoá đơn">{{ ant_icon('close') }}</a></span>
+        @else
+          <button type="button" class="filter-pill" data-filter="invoice">Hoá đơn{{ ant_icon('down') }}</button>
+        @endif
         @if ($hasFilter)
           <a href="{{ route('backend.orders.index', array_filter(['tab' => $filter['tab']])) }}" class="ml-1 whitespace-nowrap" id="clear-filters">Xóa bộ lọc</a>
         @endif
@@ -73,6 +80,13 @@
         <div class="ant-dropdown"><ul class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical max-h-80 overflow-y-auto" role="menu">
           @foreach ($points as $item)
             <li @class(['ant-dropdown-menu-item', 'ant-dropdown-menu-item-selected' => $filter['pickup_point_id'] === (string) $item->id]) role="menuitem"><a href="{{ $url(['pickup_point_id' => $item->id, 'delivery' => null]) }}">{{ $item->name }} <span class="{{ $muted }}">· {{ $provinces[$item->province] ?? $item->province }}{{ $item->trashed() ? ' (đã xóa)' : '' }}</span></a></li>
+          @endforeach
+        </ul></div>
+      </template>
+      <template id="filter-invoice">
+        <div class="ant-dropdown"><ul class="ant-dropdown-menu ant-dropdown-menu-root ant-dropdown-menu-vertical" role="menu">
+          @foreach ($invoiceFilters as $key => $label)
+            <li @class(['ant-dropdown-menu-item', 'ant-dropdown-menu-item-selected' => $filter['invoice'] === $key]) role="menuitem"><a href="{{ $url(['invoice' => $key]) }}">{{ $label }}@if ($key === 'no') <span class="{{ $muted }}">· đơn đã thanh toán</span>@endif</a></li>
           @endforeach
         </ul></div>
       </template>
@@ -97,6 +111,7 @@
                   <th class="ant-table-cell max-md:hidden">Nhận hàng</th>
                   <th class="ant-table-cell" style="text-align: right">Tổng tiền</th>
                   <th class="ant-table-cell">Trạng thái</th>
+                  <th class="ant-table-cell">Hoá đơn</th>
                   <th class="ant-table-cell max-sm:hidden">Đặt lúc</th>
                 </tr>
               </thead>
@@ -118,11 +133,20 @@
                     </td>
                     <td class="ant-table-cell tabular-nums font-medium" style="text-align: right">{{ Money::format($order->total_amount) }} đ</td>
                     <td class="ant-table-cell"><span class="ant-tag ant-tag-{{ Order::STATUS_COLORS[$status] }} m-0">{{ $order->statusLabel() }}</span></td>
+                    <td class="ant-table-cell whitespace-nowrap" data-invoice-cell>
+                      @if ($order->hasInvoice())
+                        <span class="ant-tag ant-tag-cyan m-0" data-invoiced title="Đã xuất hoá đơn {{ $order->invoiced_at?->format('d/m/Y H:i') }}">Đã xuất HĐ</span>
+                      @elseif ($order->canInvoice())
+                        <span class="ant-tag m-0" data-not-invoiced>Chưa xuất HĐ</span>
+                      @else
+                        <span class="{{ $muted }}" title="Đơn chưa thanh toán">—</span>
+                      @endif
+                    </td>
                     <td class="ant-table-cell tabular-nums whitespace-nowrap max-sm:hidden">{{ $order->created_at?->format('d/m/Y H:i') }}</td>
                   </tr>
                 @empty
                   <tr class="ant-table-placeholder">
-                    <td colspan="6" class="ant-table-cell">
+                    <td colspan="7" class="ant-table-cell">
                       <div class="ant-empty ant-empty-normal">
                         <div class="ant-empty-image">{{ ant_icon('container', '', 'font-size: 40px; color: rgba(0, 0, 0, 0.25)') }}</div>
                         @if ($hasFilter || $filter['tab'] !== '')

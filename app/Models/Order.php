@@ -105,6 +105,7 @@ class Order extends Model
             'completed_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'confirm_requested_at' => 'datetime',
+            'invoiced_at' => 'datetime',
             'paid_amount' => 'integer',
             'stock_reserved' => 'boolean',
         ];
@@ -178,6 +179,29 @@ class Order extends Model
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
+    }
+
+    /** Người nhập link hoá đơn điện tử gần nhất. */
+    public function invoicer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invoiced_by');
+    }
+
+    /** Đã xuất hoá đơn = đã nhập link file hoá đơn (do phần mềm hoá đơn điện tử sinh ra). */
+    public function hasInvoice(): bool
+    {
+        return $this->invoice_url !== null && $this->invoice_url !== '';
+    }
+
+    /** Chỉ xuất hoá đơn cho đơn đã thanh toán (đã thu tiền). */
+    public function canInvoice(): bool
+    {
+        return $this->paid_at !== null;
+    }
+
+    public function scopeInvoiced(Builder $query, bool $invoiced = true): void
+    {
+        $invoiced ? $query->whereNotNull('invoice_url') : $query->whereNull('invoice_url');
     }
 
     public function pickupPoint(): BelongsTo

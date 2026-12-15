@@ -149,13 +149,14 @@ class OrderExchangeTest extends TestCase
             ->assertSee('Giữ nguyên 2 sản phẩm khác')->assertDontSee('Nước rửa chén × 10 (450.000 đ)')->assertDontSee('Vớ thể thao × 1');
         $this->assertTrue(AuditLog::where('description', 'like', '%bớt Áo polo nữ — Cam đào × 1 → thêm Áo polo nữ — Xám bạc × 1%')->exists());
 
-        // Thẻ "Lịch sử": dòng đổi sản phẩm ngắn gọn, đúng thứ tự thời gian (đặt hàng → thanh toán → đổi), không lặp nhật ký dài
+        // Thẻ "Lịch sử": dòng đổi sản phẩm ngắn gọn, mới nhất lên trên (ghi chú → đổi → thanh toán → đặt hàng), không lặp nhật ký dài
         $this->travel(1)->minutes();
         AuditLog::record('updated', $order, null, 'Ghi chú sau khi đổi');
         $html = $this->get(route('backend.orders.show', $order))->getContent();
         preg_match_all('/<div class="[^"]*" data-event>(.*?)<\/div>/s', $html, $m);
         $events = array_map(fn ($e) => trim(preg_replace('/\s+/', ' ', strip_tags($e))), $m[1]);
         $this->assertCount(4, $events);
+        $events = array_reverse($events);
         $this->assertStringContainsString('Đặt hàng', $events[0]);
         $this->assertStringContainsString('Xác nhận thanh toán', $events[1]);
         $this->assertStringEndsWith('Đổi sản phẩm: bớt Áo polo nữ — Cam đào × 1 → thêm Áo polo nữ — Xám bạc × 1 · Lý do: Khách đổi màu', $events[2]);
