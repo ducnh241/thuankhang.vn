@@ -158,11 +158,20 @@ class MemberController extends Controller
             ->when($filter['status'] !== '', fn (Builder $query) => $query->where('status', $filter['status']))
             ->paginate(50)->withQueryString();
 
-        // Dòng cũ đã tính lại: dòng đang hiệu lực của chính thành viên này ở cùng đơn (nếu có) — để ghi "thay bằng …" hay
-        // "đã thu hồi" (không có dòng mới / dòng mới không được nhận → tiền dòng cũ đã bị trừ lại khỏi ví khi tính lại).
-        $replacements = $filter['view'] === 'superseded'
-            ? $member->commissions()->whereIn('order_id', $lines->pluck('order_id')->unique())->get()->keyBy('order_id')
-            : collect();
+        // Dòng cũ đã tính lại → lần tính KẾ TIẾP của chính thành viên này ở cùng đơn (revision lớn hơn gần nhất, kể cả dòng cũng
+        // đã bị thay sau đó) — để ghi "thay bằng …" hay "đã thu hồi" (không có lần kế tiếp / lần kế tiếp không được nhận → tiền
+        // dòng cũ đã bị trừ lại khỏi ví lúc tính lại). Khóa theo id dòng cũ.
+        $replacements = collect();
+        if ($filter['view'] === 'superseded' && $lines->isNotEmpty()) {
+            $byOrder = $member->commissions()->withSuperseded()->whereIn('order_id', $lines->pluck('order_id')->unique())
+                ->reorder('revision')->get()->groupBy('order_id');
+            foreach ($lines as $line) {
+                $next = $byOrder->get($line->order_id)?->first(fn (Commission $c) => $c->revision > $line->revision);
+                if ($next) {
+                    $replacements->put($line->id, $next);
+                }
+            }
+        }
 
         return view('backend.members.commissions', [
             'member' => $member->load('level'),

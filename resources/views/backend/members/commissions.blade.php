@@ -109,7 +109,7 @@
             @forelse ($lines as $line)
               @php
                 $old = $line->isSuperseded();
-                $replacement = $old ? $replacements->get($line->order_id) : null;
+                $replacement = $old ? $replacements->get($line->id) : null;
                 $revoked = $old && $line->isCredited() && ! $replacement?->isCredited();
                 $strike = $old ? ' line-through text-[rgba(0,0,0,0.45)]' : '';
               @endphp
@@ -144,6 +144,11 @@
                   <td class="ant-table-cell whitespace-nowrap" colspan="4" style="text-align: right">
                     <span class="ant-tag m-0">Không được nhận</span>
                     <div class="text-xs {{ $muted }}">{{ $line->skip_reason }}</div>
+                    @if ($old && $replacement?->isCredited())
+                      <div class="mt-1" data-replaced><span class="ant-tag ant-tag-green m-0">Tính lại {{ $line->superseded_at->format('d/m') }}: được nhận {{ Money::format($replacement->amount) }} đ</span></div>
+                    @elseif ($old && $replacement)
+                      <div class="mt-1 text-xs {{ $muted }}" data-replaced>Tính lại {{ $line->superseded_at->format('d/m') }}: vẫn không được nhận</div>
+                    @endif
                   </td>
                 @endif
               </tr>

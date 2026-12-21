@@ -81,6 +81,11 @@ class GrantCommissionTkeswq96neMigrationTest extends TestCase
         $summary = $referrer->walletSummary();
         $this->assertSame([2_137_500, 1, 0], [$summary['total'], $summary['lines'], $summary['skipped']]);
 
+        // Sổ hoa hồng, chế độ "Đã tính lại": dòng "không được nhận" cũ ghi rõ lần tính lại đã được nhận bao nhiêu
+        $admin = User::factory()->create(['group_id' => Group::where('name', 'Kế toán')->value('id')]);
+        $this->actingAs($admin, 'web')->get(route('backend.members.commissions', [$referrer, 'view' => 'superseded']))->assertOk()
+            ->assertSee('Tính lại '.now()->format('d/m').': được nhận 2.137.500 đ')->assertDontSee('data-revoked', false);
+
         // Chạy lại: không còn dòng "chưa kích hoạt" hiện hành → không làm gì
         $this->migrate();
         $this->assertSame(2, Commission::withSuperseded()->where('order_id', $order->id)->count());
