@@ -84,7 +84,7 @@ class GrantCommissionTkeswq96neMigrationTest extends TestCase
         // Sổ hoa hồng, chế độ "Đã tính lại": dòng "không được nhận" cũ ghi rõ lần tính lại đã được nhận bao nhiêu
         $admin = User::factory()->create(['group_id' => Group::where('name', 'Kế toán')->value('id')]);
         $this->actingAs($admin, 'web')->get(route('backend.members.commissions', [$referrer, 'view' => 'superseded']))->assertOk()
-            ->assertSee('Tính lại '.now()->format('d/m').': được nhận 2.137.500 đ')->assertDontSee('data-revoked', false);
+            ->assertSee('Tính lại '.now()->format('d/m').': được nhận 2.137.500 đ (Đại lý · 15%)')->assertDontSee('data-revoked', false);
 
         // Chạy lại: không còn dòng "chưa kích hoạt" hiện hành → không làm gì
         $this->migrate();

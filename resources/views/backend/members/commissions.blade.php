@@ -145,7 +145,7 @@
                     <span class="ant-tag m-0">Không được nhận</span>
                     <div class="text-xs {{ $muted }}">{{ $line->skip_reason }}</div>
                     @if ($old && $replacement?->isCredited())
-                      <div class="mt-1" data-replaced><span class="ant-tag ant-tag-green m-0">Tính lại {{ $line->superseded_at->format('d/m') }}: được nhận {{ Money::format($replacement->amount) }} đ</span></div>
+                      <div class="mt-1" data-replaced><span class="ant-tag ant-tag-green m-0">Tính lại {{ $line->superseded_at->format('d/m') }}: được nhận {{ Money::format($replacement->amount) }} đ ({{ $replacement->level_name ?? '—' }} · {{ Commission::percentLabel($replacement->rate_percent) }})</span></div>
                     @elseif ($old && $replacement)
                       <div class="mt-1 text-xs {{ $muted }}" data-replaced>Tính lại {{ $line->superseded_at->format('d/m') }}: vẫn không được nhận</div>
                     @endif
