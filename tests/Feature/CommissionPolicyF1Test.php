@@ -312,7 +312,15 @@ class CommissionPolicyF1Test extends TestCase
             ->assertSeeInOrder(['Lê Thị Bình', 'Đại lý · 15% × 1.900.000 đ', '+285.000 đ', 'Đã tính lại theo chính sách mới ngày', 'F1 Lê Thị Bình +190.000 đ, F2 Trần Văn An +133.000 đ'], false);
         $this->get(route('backend.members.commissions', $a))->assertOk()->assertSee('Đã tính lại (1)')->assertSee($orders['b']->code)->assertDontSee($orders['c']->code);
         $this->get(route('backend.members.commissions', [$a, 'view' => 'superseded']))->assertOk()
-            ->assertSee($orders['c']->code)->assertSee('data-superseded', false);
+            ->assertSee($orders['c']->code)->assertSee('data-superseded', false)
+            // Dòng F2 cũ của A không có dòng thay thế: ghi rõ đã thu hồi, số tiền gạch ngang
+            ->assertSee('Đã thu hồi')->assertSee('−93.100 đ thu hồi')->assertSee('−26.600 đ thu hồi')->assertSee('line-through', false)->assertDontSee('data-replaced', false);
+        // Dòng F1 cũ của B ở đơn C được thay bằng dòng mới (cấp mới, tỉ lệ cao hơn): ghi số tiền dòng mới
+        $html = $this->get(route('backend.members.commissions', [$b, 'view' => 'superseded']))->assertOk()->getContent();
+        preg_match('/<tr class="ant-table-row" data-commission="\d+">(?:(?!<\/tr>).)*'.$orders['c']->code.'(?:(?!<\/tr>).)*<\/tr>/s', $html, $row);
+        $this->assertStringContainsString('Thay bằng dòng mới:', $row[0]);
+        $this->assertStringContainsString('285.000 đ', $row[0]);
+        $this->assertStringNotContainsString('data-revoked', $row[0]);
     }
 
     public function test_recalculate_stops_while_paid_orders_are_not_counted_yet(): void

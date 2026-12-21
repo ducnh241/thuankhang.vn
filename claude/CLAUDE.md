@@ -165,7 +165,7 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   người / tỉ lệ / tiền / trạng thái — đổi tên cấp thôi thì bỏ qua): dòng cũ `superseded_at`, dòng F1 mới revision + 1; ví
   nhận bút toán `commission_adjust` = chênh lệch theo đơn × ví. Chạy lại không làm gì thêm. Model `Commission` có global scope
   `current` (ẩn dòng đã thay) — dùng `Commission::withSuperseded()` khi cần cả lịch sử. Admin: sổ hoa hồng thành viên có bộ
-  lọc "Đã tính lại"; chi tiết đơn ghi "Đã tính lại theo chính sách mới… Trước đó: …".
+  lọc "Đã tính lại" (số tiền gạch ngang; "Đã thu hồi" + số bị trừ khỏi ví nếu không còn dòng mới được cộng, hoặc "Thay bằng dòng mới: …"); chi tiết đơn ghi "Đã tính lại theo chính sách mới… Trước đó: …".
 - Diễn tập trên bản sao DB local (10/12/2026): 7 đơn đổi, tổng −2.957.830 đ, ví khớp sổ 100%, không ví nào âm (live có thể khác).
 - Test: `tests/Feature/CommissionPolicyF1Test.php`; test cơ chế cũ dùng `TestCase::setUpperLevelThresholds(self::PRE_2026_12_THRESHOLDS)`.
 

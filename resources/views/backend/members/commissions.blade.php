@@ -4,7 +4,8 @@
      thấy trên website. Mỗi dòng = hoa hồng giới thiệu (F1) của một đơn đã thanh toán: đơn, người mua, cấp + tỉ lệ của người hưởng
      lúc tính, tiền hàng → cơ sở (trừ phí doanh nghiệp) → hoa hồng → chia ví rút tiền / tái tiêu dùng / thuế TNCN. Dòng không được
      nhận (chưa kích hoạt / bị khóa / tỉ lệ 0%) vẫn hiện kèm lý do. Lọc ?status; ?view=superseded = dòng cũ đã tính lại theo
-     chính sách mới 10/12/2026 (có cả F2 — đã bỏ). --}}
+     chính sách mới 10/12/2026 (có cả F2 — đã bỏ): số tiền gạch ngang + ghi "Đã thu hồi" (không còn dòng mới / dòng mới không
+     được nhận — tiền đã bị trừ lại khỏi ví lúc tính lại) hoặc "Thay bằng dòng mới …" (ví chỉ điều chỉnh phần chênh lệch). --}}
 @php
     use App\Models\Commission;
     use App\Support\Money;
@@ -106,6 +107,12 @@
           </thead>
           <tbody class="ant-table-tbody" data-commission-rows>
             @forelse ($lines as $line)
+              @php
+                $old = $line->isSuperseded();
+                $replacement = $old ? $replacements->get($line->order_id) : null;
+                $revoked = $old && $line->isCredited() && ! $replacement?->isCredited();
+                $strike = $old ? ' line-through text-[rgba(0,0,0,0.45)]' : '';
+              @endphp
               <tr class="ant-table-row" data-commission="{{ $line->id }}">
                 <td class="ant-table-cell tabular-nums whitespace-nowrap {{ $muted }}">{{ $line->created_at?->format('d/m/Y H:i') }}</td>
                 <td class="ant-table-cell whitespace-nowrap">
@@ -118,11 +125,18 @@
                 <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" title="Tiền hàng − {{ Commission::percentLabel($line->fee_percent) }} phí doanh nghiệp">{{ Money::format($line->base_amount) }} đ</td>
                 <td class="ant-table-cell tabular-nums" style="text-align: right">{{ Commission::percentLabel($line->rate_percent) }}</td>
                 @if ($line->isCredited())
-                  <td class="ant-table-cell tabular-nums whitespace-nowrap font-semibold" style="text-align: right">{{ Money::format($line->amount) }} đ</td>
+                  <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right">
+                    <span class="font-semibold{{ $strike }}">{{ Money::format($line->amount) }} đ</span>
+                    @if ($revoked)
+                      <div class="mt-1" data-revoked><span class="ant-tag ant-tag-red m-0" title="Tiền dòng này đã bị trừ lại khỏi ví khi tính lại ngày {{ $line->superseded_at->format('d/m/Y') }}">Đã thu hồi {{ $line->superseded_at->format('d/m') }}</span></div>
+                    @elseif ($old && $replacement)
+                      <div class="mt-1 text-xs {{ $muted }}" data-replaced>Thay bằng dòng mới: <strong class="text-[rgba(0,0,0,0.85)]">{{ Money::format($replacement->amount) }} đ</strong>@if ($replacement->amount === $line->amount) (không đổi)@endif</div>
+                    @endif
+                  </td>
                   @if ($line->tax_percent !== null)
-                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-cash>+{{ Money::format($line->cash_amount) }} đ<div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->cashPercent()) }}</div></td>
-                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-reconsume>+{{ Money::format($line->reconsume_amount) }} đ<div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->reconsume_percent) }}</div></td>
-                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-tax>−{{ Money::format($line->tax_amount) }} đ<div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->tax_percent) }}</div></td>
+                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-cash><span class="{{ $strike }}">+{{ Money::format($line->cash_amount) }} đ</span>@if ($revoked && $line->cash_amount)<div class="text-xs text-[#cf1322]" data-revoked-cash>−{{ Money::format($line->cash_amount) }} đ thu hồi</div>@else<div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->cashPercent()) }}</div>@endif</td>
+                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-reconsume><span class="{{ $strike }}">+{{ Money::format($line->reconsume_amount) }} đ</span>@if ($revoked && $line->reconsume_amount)<div class="text-xs text-[#cf1322]" data-revoked-reconsume>−{{ Money::format($line->reconsume_amount) }} đ thu hồi</div>@else<div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->reconsume_percent) }}</div>@endif</td>
+                    <td class="ant-table-cell tabular-nums whitespace-nowrap" style="text-align: right" data-line-tax><span class="{{ $strike }}">−{{ Money::format($line->tax_amount) }} đ</span><div class="text-xs {{ $muted }}">{{ Commission::percentLabel($line->tax_percent) }}</div></td>
                   @else
                     <td class="ant-table-cell {{ $muted }}" colspan="3" style="text-align: right">Chưa chia ví</td>
                   @endif

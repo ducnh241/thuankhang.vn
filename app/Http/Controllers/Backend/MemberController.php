@@ -153,16 +153,25 @@ class MemberController extends Controller
         $filter['view'] = $filter['view'] === 'superseded' ? 'superseded' : '';
         $filter['status'] = array_key_exists($filter['status'], Commission::STATUSES) ? $filter['status'] : '';
 
+        $lines = $member->commissions()->with(['order:id,code', 'buyer:id,full_name', 'walletTransaction:id,commission_id,balance_after'])
+            ->when($filter['view'] === 'superseded', fn (Builder $query) => $query->withSuperseded()->whereNotNull('superseded_at'))
+            ->when($filter['status'] !== '', fn (Builder $query) => $query->where('status', $filter['status']))
+            ->paginate(50)->withQueryString();
+
+        // Dòng cũ đã tính lại: dòng đang hiệu lực của chính thành viên này ở cùng đơn (nếu có) — để ghi "thay bằng …" hay
+        // "đã thu hồi" (không có dòng mới / dòng mới không được nhận → tiền dòng cũ đã bị trừ lại khỏi ví khi tính lại).
+        $replacements = $filter['view'] === 'superseded'
+            ? $member->commissions()->whereIn('order_id', $lines->pluck('order_id')->unique())->get()->keyBy('order_id')
+            : collect();
+
         return view('backend.members.commissions', [
             'member' => $member->load('level'),
             'filter' => $filter,
             'wallet' => $member->walletSummary(),
             'feePercent' => AffiliateSettings::get('business_fee_percent'),
             'supersededCount' => $member->commissions()->withSuperseded()->whereNotNull('superseded_at')->count(),
-            'lines' => $member->commissions()->with(['order:id,code', 'buyer:id,full_name', 'walletTransaction:id,commission_id,balance_after'])
-                ->when($filter['view'] === 'superseded', fn (Builder $query) => $query->withSuperseded()->whereNotNull('superseded_at'))
-                ->when($filter['status'] !== '', fn (Builder $query) => $query->where('status', $filter['status']))
-                ->paginate(50)->withQueryString(),
+            'lines' => $lines,
+            'replacements' => $replacements,
         ]);
     }
 
