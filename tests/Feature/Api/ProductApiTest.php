@@ -92,16 +92,18 @@ class ProductApiTest extends TestCase
         Http::fake(['93.184.216.34/*' => Http::response(base64_decode($this->png(30, 10)), 200, ['Content-Type' => 'image/png'])]);
 
         $res = $this->api()->postJson('/api/v1/products', [
-            'name' => 'Nước rửa chén ROW', 'category_id' => $cat->id, 'price' => 45000, 'sku' => 'row-nrc', 'brand' => 'ROW Home Care',
+            'name' => 'Nước rửa chén ROW', 'category_id' => $cat->id, 'price' => 45000, 'sku' => 'row-nrc', 'unit' => ' Chai ', 'brand' => 'ROW Home Care',
             'short_description' => 'Sạch dầu mỡ', 'description' => '<p>Mô tả</p>', 'is_featured' => true, 'variant_label' => 'Hương',
             'images' => [['base64' => $this->png(), 'filename' => 'a.png'], 'https://93.184.216.34/b.png'],
             'variants' => [['name' => 'Sữa gạo', 'image' => 0], ['name' => 'Quế', 'sku' => 'row-nrc-que', 'price' => 50000, 'image' => 1]],
         ])->assertCreated();
         $data = $res->json('data');
-        $this->assertSame(['nuoc-rua-chen-row', 'ROW-NRC', 45000, true], [$data['slug'], $data['sku'], $data['price'], $data['is_featured']]);
+        // Mã theo chuẩn kế toán: bỏ dấu - và in hoa; đơn vị tính bỏ khoảng trắng thừa
+        $this->assertSame(['nuoc-rua-chen-row', 'ROWNRC', 'Chai', 45000, true], [$data['slug'], $data['sku'], $data['unit'], $data['price'], $data['is_featured']]);
+        $this->assertSame([null, 'ROWNRCQUE'], array_column($data['variants'], 'sku'));
         // VAT đã bỏ (19/11/2026): API không trả về / không nhận vat_rate; cột trong DB luôn 0
         $this->assertArrayNotHasKey('vat_rate', $data);
-        $this->assertSame(0.0, (float) \App\Models\Product::find($data['id'])->getRawOriginal('vat_rate'));
+        $this->assertSame(0.0, (float) Product::find($data['id'])->getRawOriginal('vat_rate'));
         $this->assertCount(2, $data['images']);
         $this->assertSame([0, 1], array_column($data['variants'], 'image'));
         $this->assertSame([45000, 50000], array_column($data['variants'], 'effective_price'));
@@ -111,7 +113,7 @@ class ProductApiTest extends TestCase
 
         // Trùng tên → slug tự thêm hậu tố; SKU trùng → lỗi
         $this->api()->postJson('/api/v1/products', ['name' => 'Nước rửa chén ROW', 'category_id' => $cat->id, 'price' => 1])->assertCreated()->assertJsonPath('data.slug', 'nuoc-rua-chen-row-2');
-        $this->api()->postJson('/api/v1/products', ['name' => 'X', 'category_id' => $cat->id, 'price' => 1, 'sku' => 'ROW-NRC'])->assertJsonValidationErrors('sku');
+        $this->api()->postJson('/api/v1/products', ['name' => 'X', 'category_id' => $cat->id, 'price' => 1, 'sku' => 'ROW-NRC'])->assertJsonValidationErrors('sku');   // ROW-NRC → ROWNRC đã có
         $this->api()->postJson('/api/v1/products', ['name' => 'X', 'category_id' => 999, 'price' => 'abc'])->assertJsonValidationErrors(['category_id', 'price']);
 
         // Sửa: đổi giá, đảo ảnh (ảnh 2 lên đầu, bỏ ảnh 1, thêm ảnh mới), giữ biến thể Quế, bỏ Sữa gạo, thêm Chanh sả

@@ -70,15 +70,15 @@ class ProductExportTest extends TestCase
     {
         $skin = Category::factory()->create(['type' => Category::TYPE_PRODUCT, 'name' => 'Chăm sóc da']);
         $home = Category::factory()->create(['type' => Category::TYPE_PRODUCT, 'name' => 'Gia dụng']);
-        $a = Product::factory()->create(['category_id' => $skin->id, 'name' => 'Sữa rửa mặt iDr.Shin 120ml', 'sku' => 'IDRSHIN-CS-120', 'brand' => 'iDr.Shin', 'origin' => 'Hàn Quốc', 'price' => 650000, 'sort_order' => 1]);
+        $a = Product::factory()->create(['category_id' => $skin->id, 'name' => 'Sữa rửa mặt iDr.Shin 120ml', 'sku' => 'IDRSHINCS120', 'unit' => 'Chai', 'brand' => 'iDr.Shin', 'origin' => 'Hàn Quốc', 'price' => 650000, 'sort_order' => 1]);
         ProductImage::create(['product_id' => $a->id, 'path' => 'products/a-1.webp', 'sort_order' => 0]);
         ProductImage::create(['product_id' => $a->id, 'path' => 'products/a-2.webp', 'sort_order' => 1]);
         // Sản phẩm có biến thể: mã / ảnh / giá riêng (trống thì lấy của sản phẩm), biến thể ngừng bán vẫn có dòng
-        $row = Product::factory()->create(['category_id' => $home->id, 'name' => 'Nước giặt xả ROW 3.6kg', 'sku' => 'ROW-NGX-36', 'brand' => 'ROW Home Care', 'origin' => 'Việt Nam', 'price' => 210000, 'sort_order' => 2, 'variant_label' => 'Loại']);
+        $row = Product::factory()->create(['category_id' => $home->id, 'name' => 'Nước giặt xả ROW 3.6kg', 'sku' => 'ROWNGX36', 'unit' => 'Can', 'brand' => 'ROW Home Care', 'origin' => 'Việt Nam', 'price' => 210000, 'sort_order' => 2, 'variant_label' => 'Loại']);
         $cover = ProductImage::create(['product_id' => $row->id, 'path' => 'products/row-cover.png', 'sort_order' => 0]);
         $comforts = ProductImage::create(['product_id' => $row->id, 'path' => 'products/row-comforts.png', 'sort_order' => 1]);
-        ProductVariant::create(['product_id' => $row->id, 'name' => 'Hương Baccarat', 'sku' => 'ROW-NGX-36-BACCARAT', 'image_id' => $cover->id, 'sort_order' => 0]);
-        ProductVariant::create(['product_id' => $row->id, 'name' => 'Hương Comforts', 'sku' => 'ROW-NGX-36-COMFORTS', 'price' => 200000, 'image_id' => $comforts->id, 'sort_order' => 1]);
+        ProductVariant::create(['product_id' => $row->id, 'name' => 'Hương Baccarat', 'sku' => 'ROWNGX36BACCAR', 'image_id' => $cover->id, 'sort_order' => 0]);
+        ProductVariant::create(['product_id' => $row->id, 'name' => 'Hương Comforts', 'sku' => 'ROWNGX36COMFOR', 'price' => 200000, 'image_id' => $comforts->id, 'sort_order' => 1]);
         ProductVariant::create(['product_id' => $row->id, 'name' => 'Phơi trong nhà', 'sku' => null, 'sort_order' => 2, 'active' => false]);
         // Tên bắt đầu bằng "=" và có ký tự HTML: vẫn là chữ; sản phẩm ẩn, không ảnh, không mã
         Product::factory()->create(['category_id' => $home->id, 'name' => '=HYPERLINK("http://x","bấm") & <b>"Đặc biệt"</b>', 'sku' => null, 'price' => 1200000, 'status' => false, 'sort_order' => 3]);
@@ -94,28 +94,28 @@ class ProductExportTest extends TestCase
         $sheet = $this->sheet($response);
 
         $this->assertSame('Sản phẩm', $sheet->getTitle());
-        $this->assertSame(['Tên sản phẩm', 'Biến thể', 'Mã sản phẩm', 'Danh mục', 'Thương hiệu', 'Xuất xứ', 'Ảnh', 'Giá (đ)', 'Trạng thái'],
-            $sheet->rangeToArray('A1:I1', null, false, false)[0]);
+        $this->assertSame(['Tên sản phẩm', 'Biến thể', 'Mã sản phẩm', 'Đơn vị tính', 'Danh mục', 'Thương hiệu', 'Xuất xứ', 'Ảnh', 'Giá (đ)', 'Trạng thái'],
+            $sheet->rangeToArray('A1:J1', null, false, false)[0]);
         $link = fn (string $path) => url(Storage::disk('public')->url($path));
         $this->assertStringStartsWith('http', $link('x'));
         $this->assertSame([
-            ['Sữa rửa mặt iDr.Shin 120ml', null, 'IDRSHIN-CS-120', 'Chăm sóc da', 'iDr.Shin', 'Hàn Quốc', $link('products/a-1.webp'), 650000, 'Đang bán'],
-            ['Nước giặt xả ROW 3.6kg', 'Hương Baccarat', 'ROW-NGX-36-BACCARAT', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-cover.png'), 210000, 'Đang bán'],
-            ['Nước giặt xả ROW 3.6kg', 'Hương Comforts', 'ROW-NGX-36-COMFORTS', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-comforts.png'), 200000, 'Đang bán'],
-            ['Nước giặt xả ROW 3.6kg', 'Phơi trong nhà', 'ROW-NGX-36', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-cover.png'), 210000, 'Ngừng bán'],
-            ['=HYPERLINK("http://x","bấm") & <b>"Đặc biệt"</b>', null, null, 'Gia dụng', null, null, null, 1200000, 'Đang ẩn'],
+            ['Sữa rửa mặt iDr.Shin 120ml', null, 'IDRSHINCS120', 'Chai', 'Chăm sóc da', 'iDr.Shin', 'Hàn Quốc', $link('products/a-1.webp'), 650000, 'Đang bán'],
+            ['Nước giặt xả ROW 3.6kg', 'Hương Baccarat', 'ROWNGX36BACCAR', 'Can', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-cover.png'), 210000, 'Đang bán'],
+            ['Nước giặt xả ROW 3.6kg', 'Hương Comforts', 'ROWNGX36COMFOR', 'Can', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-comforts.png'), 200000, 'Đang bán'],
+            ['Nước giặt xả ROW 3.6kg', 'Phơi trong nhà', 'ROWNGX36', 'Can', 'Gia dụng', 'ROW Home Care', 'Việt Nam', $link('products/row-cover.png'), 210000, 'Ngừng bán'],
+            ['=HYPERLINK("http://x","bấm") & <b>"Đặc biệt"</b>', null, null, null, 'Gia dụng', null, null, null, 1200000, 'Đang ẩn'],
         ], $this->rows($sheet));
 
         // Chữ "=..." không thành công thức; giá là số định dạng #,##0; ảnh là liên kết bấm được
         $this->assertSame(DataType::TYPE_STRING, $sheet->getCell('A6')->getDataType());
-        $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('H2')->getDataType());
-        $this->assertSame('#,##0', $sheet->getStyle('H2')->getNumberFormat()->getFormatCode());
-        $this->assertSame($link('products/a-1.webp'), $sheet->getCell('G2')->getHyperlink()->getUrl());
-        $this->assertFalse($sheet->getCell('G6')->hasHyperlink());
+        $this->assertSame(DataType::TYPE_NUMERIC, $sheet->getCell('I2')->getDataType());
+        $this->assertSame('#,##0', $sheet->getStyle('I2')->getNumberFormat()->getFormatCode());
+        $this->assertSame($link('products/a-1.webp'), $sheet->getCell('H2')->getHyperlink()->getUrl());
+        $this->assertFalse($sheet->getCell('H6')->hasHyperlink());
         // Tiêu đề in đậm, cố định khi cuộn, có nút lọc
         $this->assertTrue($sheet->getStyle('A1')->getFont()->getBold());
         $this->assertSame('A2', $sheet->getFreezePane());
-        $this->assertSame('A1:I6', $sheet->getAutoFilter()->getRange());
+        $this->assertSame('A1:J6', $sheet->getAutoFilter()->getRange());
 
         $this->assertSame('Xuất Excel 3 sản phẩm, 5 dòng', AuditLog::where('action', 'exported')->sole()->description);
     }

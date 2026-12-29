@@ -48,7 +48,7 @@
         return new \Illuminate\Support\HtmlString('<tr class="ant-table-row" data-repeater-row>'
             .'<td class="ant-table-cell align-top"><input type="hidden" name="'.$n('id').'" value="'.$v('id').'" />'
             .$cell($e('name'), '<input type="text" name="'.$n('name').'" value="'.$v('name').'" class="ant-input ant-input-sm" maxlength="100" placeholder="VD: 401 Cam san hô" aria-label="Tên biến thể" />').'</td>'
-            .'<td class="ant-table-cell align-top">'.$cell($e('sku'), '<input type="text" name="'.$n('sku').'" value="'.$v('sku').'" class="ant-input ant-input-sm uppercase" maxlength="50" aria-label="SKU biến thể" />').'</td>'
+            .'<td class="ant-table-cell align-top">'.$cell($e('sku'), '<input type="text" name="'.$n('sku').'" value="'.$v('sku').'" class="ant-input ant-input-sm uppercase font-mono" style="min-width: 160px" maxlength="30" aria-label="Mã biến thể" title="'.e(\App\Support\ProductCode::HINT).'" />').'</td>'
             .'<td class="ant-table-cell align-top">'.$cell($e('price'), '<input type="text" inputmode="numeric" data-money name="'.$n('price').'" value="'.$v('price').'" class="ant-input ant-input-sm tabular-nums" style="text-align: right" placeholder="Giá SP" aria-label="Giá biến thể" />').'</td>'
             .'<td class="ant-table-cell align-top">'.$cell($e('image_id'), '<select name="'.$n('image_id').'" class="ant-input ant-input-sm" aria-label="Ảnh biến thể">'.$imageOptions($row['image_id'] ?? '').'</select>').'</td>'
             .'<td class="ant-table-cell align-top">'.$cell($e('stock'), '<input type="text" inputmode="numeric" name="'.$n('stock').'" value="'.$v('stock').'" class="ant-input ant-input-sm tabular-nums" style="text-align: right" placeholder="—" aria-label="Tồn kho biến thể" />').'</td>'
@@ -245,7 +245,7 @@
               <thead class="ant-table-thead">
                 <tr>
                   <th class="ant-table-cell" style="min-width: 180px">Tên</th>
-                  <th class="ant-table-cell" style="min-width: 110px">SKU</th>
+                  <th class="ant-table-cell" style="min-width: 150px" title="{{ \App\Support\ProductCode::HINT }}">Mã biến thể</th>
                   <th class="ant-table-cell" style="min-width: 120px; text-align: right">Giá</th>
                   <th class="ant-table-cell" style="min-width: 110px">Ảnh</th>
                   <th class="ant-table-cell" style="min-width: 80px; text-align: right">Tồn kho</th>
@@ -369,12 +369,26 @@
             </div>
           </div>
           <div class="ant-row ant-form-item{{ $hasError('sku') }}">
-            <div class="ant-col ant-form-item-label"><label for="product_sku" title="Mã sản phẩm">Mã sản phẩm (SKU)</label></div>
+            <div class="ant-col ant-form-item-label"><label for="product_sku" title="Mã sản phẩm">Mã sản phẩm</label></div>
             <div class="ant-col ant-form-item-control">
               <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
-                <input type="text" id="product_sku" name="sku" value="{{ $old('sku') }}" class="ant-input uppercase" maxlength="50" placeholder="VD: VITC-1000" />
+                <input type="text" id="product_sku" name="sku" value="{{ $old('sku') }}" class="ant-input uppercase font-mono" maxlength="30" placeholder="VD: VITC1000" />
               </div></div>
               {{ ant_form_error($errors->first('sku')) }}
+              <div class="ant-form-item-extra" data-sku-hint>Khớp mã hàng hoá bên kế toán. {{ \App\Support\ProductCode::HINT }}</div>
+            </div>
+          </div>
+          <div class="ant-row ant-form-item{{ $hasError('unit') }}">
+            <div class="ant-col ant-form-item-label"><label for="product_unit" class="ant-form-item-required" title="Đơn vị tính">Đơn vị tính</label></div>
+            <div class="ant-col ant-form-item-control">
+              <div class="ant-form-item-control-input"><div class="ant-form-item-control-input-content">
+                <input type="text" id="product_unit" name="unit" value="{{ $old('unit') }}" class="ant-input" maxlength="30" list="product-units" placeholder="VD: Hộp" required />
+                <datalist id="product-units">
+                  @foreach (\App\Models\Product::UNITS as $unit)<option value="{{ $unit }}"></option>@endforeach
+                </datalist>
+              </div></div>
+              {{ ant_form_error($errors->first('unit')) }}
+              <div class="ant-form-item-extra">Đơn vị bán (giống bên kế toán). Biến thể dùng chung đơn vị này.</div>
             </div>
           </div>
           <div class="ant-row ant-form-item{{ $hasError('brand') }}">

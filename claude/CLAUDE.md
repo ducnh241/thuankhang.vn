@@ -96,6 +96,10 @@ Laravel 13 (PHP 8.3) + MySQL 8, admin Blade + Ant Design/Tailwind/jQuery (Vite),
   không trả hai lần); khôi phục đơn hủy thành đã thanh toán thì trừ lại (tồn có thể âm). Hết hàng: thẻ SP mờ + nút "+" khóa,
   trang SP "Hết hàng".
 - Biến thể: `products.variant_label` (tên nhóm, VD Màu sắc) + bảng `product_variants` (tên, SKU, giá NULL = giá SP, tồn NULL =
+- Mã hàng hoá theo chuẩn phần mềm kế toán (29/12/2026, `App\Support\ProductCode`): mã sản phẩm + mã biến thể chỉ gồm chữ
+  không dấu + số, tối đa 15 ký tự, không trùng giữa mọi sản phẩm và biến thể; nhập "vitc-1000" tự thành VITC1000. Migration
+  2026_12_29_000001 đổi hẳn mã cũ (GRAFINI-POLO-NAM → GRAFINIPOLONAM, biến thể chung tiền tố; không giữ mã cũ, chỉ có dòng
+  Nhật ký); `order_items.sku` của đơn cũ giữ nguyên. `products.unit` = đơn vị tính (admin bắt buộc, API tuỳ chọn).
   không theo dõi, bật / tắt), nhập ở thẻ "Biến thể" trong form sản phẩm admin (repeater; đồng bộ sửa / thêm / xóa, ghi nhật ký).
   Có biến thể đang bán → khách bắt buộc chọn (trang SP chọn sẵn biến thể đầu còn hàng; thẻ SP "Từ X" + nút "+" mở trang SP),
   giá / tồn theo biến thể, tồn của SP không dùng. Giỏ: khóa dòng `productId` hoặc `productId:variantId` (`Cart::key()`),

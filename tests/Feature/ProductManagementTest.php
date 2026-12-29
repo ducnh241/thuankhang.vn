@@ -36,7 +36,7 @@ class ProductManagementTest extends TestCase
     private function form(array $data = []): array
     {
         return [
-            'name' => 'Viên uống Vitamin C', 'slug' => '', 'sku' => '', 'category_id' => (string) $this->category->id,
+            'name' => 'Viên uống Vitamin C', 'slug' => '', 'sku' => '', 'unit' => 'Hộp', 'category_id' => (string) $this->category->id,
             'price' => '1.100.000', 'short_description' => '', 'description' => '<p></p>',
             'status' => '1', 'is_featured' => '0', 'sort_order' => '0', ...$data,
         ];
@@ -128,7 +128,7 @@ class ProductManagementTest extends TestCase
 
         $product = Product::sole();
         $res->assertRedirect(route('backend.products.edit', $product))->assertSessionHas('success', 'Đã tạo sản phẩm Viên uống Vitamin C.');
-        $this->assertSame(['vien-uong-vitamin-c', 'VITC-1000', 1_100_000, 0.0, true, true],
+        $this->assertSame(['vien-uong-vitamin-c', 'VITC1000', 1_100_000, 0.0, true, true],
             [$product->slug, $product->sku, $product->price, (float) $product->getRawOriginal('vat_rate'), $product->status, $product->is_featured]);
         $this->assertNull($product->description);
         $this->assertCount(2, $product->images);
@@ -176,11 +176,11 @@ class ProductManagementTest extends TestCase
     {
         $ops = $this->ops();
         $news = Category::factory()->create(['type' => Category::TYPE_POST]);
-        Product::factory()->create(['category_id' => $this->category->id, 'slug' => 'da-co', 'sku' => 'MA-1'])->delete();
+        Product::factory()->create(['category_id' => $this->category->id, 'slug' => 'da-co', 'sku' => 'MA1'])->delete();
 
         foreach ([
             'name' => ['name' => ''], 'price' => ['price' => 'abc'],
-            'category_id' => ['category_id' => (string) $news->id], 'sku' => ['sku' => 'mã có dấu'],
+            'category_id' => ['category_id' => (string) $news->id], 'sku' => ['sku' => 'mã quá dài hơn mười lăm ký tự'], 'unit' => ['unit' => ''],
         ] as $field => $data) {
             $this->actingAs($ops)->post('/backend/product', $this->form($data))->assertSessionHasErrors($field);
         }

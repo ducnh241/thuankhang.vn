@@ -135,7 +135,7 @@
                             <span class="product-name wrap-anywhere">{{ $product->name }}</span>
                           @endif
                           @if ($product->is_featured)<span class="ant-tag ant-tag-gold ml-1">Nổi bật</span>@endif
-                          <div class="text-xs {{ $muted }} wrap-anywhere">{{ $product->sku ?: $product->url() }}</div>
+                          <div class="text-xs {{ $muted }} wrap-anywhere" data-product-code>@if ($product->sku)<span class="font-mono">{{ $product->sku }}</span>@else{{ $product->url() }}@endif · @if ($product->unit){{ $product->unit }}@else<span class="text-[#d46b08]" data-unit-missing>chưa có đơn vị tính</span>@endif</div>
                           <div class="product-row-meta">{!! $statusTag($product) !!} <span class="tabular-nums">{{ Money::format($product->price) }} đ</span></div>
                         </div>
                       </div>

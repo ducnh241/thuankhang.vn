@@ -4,8 +4,8 @@ namespace App\Http\Requests\Backend;
 
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\ProductVariant;
 use App\Support\Money;
+use App\Support\ProductCode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -14,7 +14,8 @@ use Illuminate\Validation\Validator;
 /**
  * Thêm / sửa sản phẩm. Giá nhập "1.100.000" (giá bán) → số nguyên. Đường dẫn để trống thì theo
  * tên. Ảnh: keep_images[] = id ảnh đang có giữ lại, theo thứ tự (đầu tiên = ảnh đại diện); images[] = ảnh mới thêm
- * vào cuối. Tổng tối đa Product::MAX_IMAGES ảnh.
+ * vào cuối. Tổng tối đa Product::MAX_IMAGES ảnh. Mã sản phẩm / mã biến thể theo chuẩn kế toán (App\Support\ProductCode): tự
+ * bỏ dấu, khoảng trắng, - . _ rồi kiểm tra chữ + số ≤ 15 ký tự, không trùng giữa mọi sản phẩm và biến thể. Đơn vị tính bắt buộc.
  */
 class ProductRequest extends FormRequest
 {
@@ -25,7 +26,8 @@ class ProductRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique('products', 'slug')->ignore($product)],
-            'sku' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('products', 'sku')->ignore($product)],
+            'sku' => ['nullable', 'string', 'regex:'.ProductCode::PATTERN],
+            'unit' => ['required', 'string', 'max:30'],
             'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('type', Category::TYPE_PRODUCT)],
             'price' => ['required', 'integer', 'min:0', 'max:100000000000'],
             'brand' => ['nullable', 'string', 'max:100'],
@@ -36,7 +38,7 @@ class ProductRequest extends FormRequest
             'variants.*' => ['array'],
             'variants.*.id' => ['nullable', 'integer'],
             'variants.*.name' => ['required', 'string', 'max:100', 'distinct:ignore_case'],
-            'variants.*.sku' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', 'distinct:ignore_case'],
+            'variants.*.sku' => ['nullable', 'string', 'regex:'.ProductCode::PATTERN, 'distinct'],
             'variants.*.price' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
             'variants.*.stock' => ['nullable', 'integer', 'min:0', 'max:10000000'],
             'variants.*.image_id' => ['nullable', 'integer'],
@@ -59,7 +61,7 @@ class ProductRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'name' => 'tên sản phẩm', 'slug' => 'đường dẫn', 'sku' => 'mã sản phẩm', 'category_id' => 'danh mục', 'price' => 'giá bán',
+            'name' => 'tên sản phẩm', 'slug' => 'đường dẫn', 'sku' => 'mã sản phẩm', 'unit' => 'đơn vị tính', 'category_id' => 'danh mục', 'price' => 'giá bán',
             'brand' => 'thương hiệu', 'origin' => 'xuất xứ', 'stock' => 'tồn kho', 'short_description' => 'mô tả ngắn', 'description' => 'mô tả', 'meta_title' => 'tiêu đề SEO', 'meta_description' => 'mô tả SEO', 'sort_order' => 'thứ tự', 'images' => 'ảnh', 'images.*' => 'ảnh',
         ];
     }
@@ -69,8 +71,8 @@ class ProductRequest extends FormRequest
         return [
             'slug.required' => 'Nhập đường dẫn (hoặc tên có chữ / số để tự tạo).',
             'slug.unique' => 'Đường dẫn này đã có sản phẩm khác dùng (kể cả sản phẩm đã xóa).',
-            'sku.unique' => 'Mã sản phẩm đã có sản phẩm khác dùng.',
-            'sku.regex' => 'Mã sản phẩm chỉ gồm chữ không dấu, số và các dấu . _ -',
+            'sku.regex' => 'Mã sản phẩm: '.ProductCode::HINT,
+            'unit.required' => 'Nhập đơn vị tính (VD: Hộp, Chai, Cái) — phần mềm kế toán cần.',
             'category_id.required' => 'Chọn danh mục.',
             'category_id.exists' => 'Danh mục không hợp lệ.',
             'price.integer' => 'Giá bán là số tiền nguyên (đồng).',
@@ -79,8 +81,8 @@ class ProductRequest extends FormRequest
             'variants.max' => 'Tối đa '.Product::MAX_VARIANTS.' biến thể.',
             'variants.*.name.required' => 'Nhập tên biến thể.',
             'variants.*.name.distinct' => 'Tên biến thể bị trùng.',
-            'variants.*.sku.distinct' => 'SKU biến thể bị trùng.',
-            'variants.*.sku.regex' => 'SKU chỉ gồm chữ không dấu, số và . _ -',
+            'variants.*.sku.distinct' => 'Mã biến thể bị trùng.',
+            'variants.*.sku.regex' => ProductCode::HINT,
             'variants.*.price.integer' => 'Giá là số tiền nguyên.',
             'variants.*.stock.integer' => 'Tồn kho là số nguyên.',
             'variants.*.stock.min' => 'Tồn kho không được âm.',
@@ -113,9 +115,7 @@ class ProductRequest extends FormRequest
                 foreach (['name', 'sku', 'price', 'stock', 'image_id'] as $f) {
                     $row[$f] = is_string($row[$f] ?? null) && trim($row[$f]) !== '' ? trim($row[$f]) : null;
                 }
-                if ($row['sku'] !== null) {
-                    $row['sku'] = Str::upper($row['sku']);
-                }
+                $row['sku'] = ProductCode::normalize($row['sku']);
                 if ($row['price'] !== null && ($parsed = Money::parse($row['price'])) !== null && ! str_contains($parsed, '.')) {
                     $row['price'] = $parsed;
                 }
@@ -127,7 +127,10 @@ class ProductRequest extends FormRequest
             }, $variants);
         }
         if (is_string($sku = $this->input('sku'))) {
-            $data['sku'] = trim($sku) === '' ? null : Str::upper(trim($sku));
+            $data['sku'] = ProductCode::normalize($sku);
+        }
+        if (is_string($unit = $this->input('unit'))) {
+            $data['unit'] = trim(preg_replace('/\s+/u', ' ', $unit)) ?: null;
         }
         $this->merge($data);
     }
@@ -136,6 +139,11 @@ class ProductRequest extends FormRequest
     {
         return [function (Validator $validator) {
             $this->after_variants($validator);
+            $product = $this->route('product');
+            $sku = $this->input('sku');
+            if (ProductCode::valid($sku) && ProductCode::taken($sku, $product instanceof Product ? $product->id : -1)) {
+                $validator->errors()->add('sku', 'Mã '.$sku.' đã có sản phẩm hoặc biến thể khác dùng.');
+            }
             $total = count($this->keptImageIds()) + count($this->file('images') ?? []);
             if ($total > Product::MAX_IMAGES) {
                 $validator->errors()->add('images', 'Tối đa '.Product::MAX_IMAGES.' ảnh (đang có '.$total.').');
@@ -170,10 +178,11 @@ class ProductRequest extends FormRequest
             if ($imageId !== null && ! in_array($imageId, $ownImages, true)) {
                 $validator->errors()->add("variants.{$i}.image_id", 'Ảnh không thuộc sản phẩm này.');
             }
-            if (is_array($row) && is_string($row['sku'] ?? null)) {
-                $taken = ProductVariant::where('sku', $row['sku'])->when($id, fn ($q) => $q->whereKeyNot($id))->exists();
-                if ($taken) {
-                    $validator->errors()->add("variants.{$i}.sku", 'SKU này đã có biến thể khác dùng.');
+            if (is_array($row) && ProductCode::valid($row['sku'] ?? null)) {
+                if ($row['sku'] === $this->input('sku')) {
+                    $validator->errors()->add("variants.{$i}.sku", 'Mã biến thể phải khác mã sản phẩm.');
+                } elseif (ProductCode::taken($row['sku'], $product instanceof Product ? $product->id : null, $id)) {
+                    $validator->errors()->add("variants.{$i}.sku", 'Mã '.$row['sku'].' đã có sản phẩm hoặc biến thể khác dùng.');
                 }
             }
         }
@@ -218,6 +227,7 @@ class ProductRequest extends FormRequest
             'name' => trim($this->validated('name')),
             'slug' => $this->validated('slug'),
             'sku' => $this->validated('sku'),
+            'unit' => $this->validated('unit'),
             'category_id' => (int) $this->validated('category_id'),
             'price' => (int) $this->validated('price'),
             'brand' => $trim($this->validated('brand')),

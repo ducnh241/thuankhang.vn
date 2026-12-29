@@ -86,6 +86,7 @@
           @endif
           <span data-sold>{{ $sold > 0 ? 'Đã bán '.Money::format($sold) : 'Sản phẩm mới' }}</span>
           @if ($product->sku)<span>Mã: <span class="font-medium text-slate-700">{{ $product->sku }}</span></span>@endif
+          @if ($product->unit)<span>Đơn vị: <span class="font-medium text-slate-700">{{ $product->unit }}</span></span>@endif
           @if ($product->category)<span>Danh mục: <a href="{{ $product->category->url() }}" class="font-medium text-brand-700 hover:underline">{{ $product->category->name }}</a></span>@endif
         </div>
 

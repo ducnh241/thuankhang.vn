@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Cart;
+use App\Support\ProductCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -30,7 +31,10 @@ class Product extends Model
 
     public const MAX_VARIANTS = 50;
 
-    protected $fillable = ['category_id', 'name', 'slug', 'sku', 'brand', 'origin', 'price', 'stock', 'variant_label', 'short_description', 'description', 'meta_title', 'meta_description', 'status', 'is_featured', 'sort_order'];
+    /** Gợi ý đơn vị tính ở form (vẫn nhập tự do được). */
+    public const UNITS = ['Hộp', 'Chai', 'Lọ', 'Tuýp', 'Gói', 'Túi', 'Lon', 'Can', 'Cái', 'Chiếc', 'Bộ', 'Đôi', 'Thùng', 'Hũ', 'Vỉ', 'Cây'];
+
+    protected $fillable = ['category_id', 'name', 'slug', 'sku', 'unit', 'brand', 'origin', 'price', 'stock', 'variant_label', 'short_description', 'description', 'meta_title', 'meta_description', 'status', 'is_featured', 'sort_order'];
 
     protected $attributes = [
         'status' => true,
@@ -137,6 +141,19 @@ class Product extends Model
     public function maxOrderQty(): int
     {
         return $this->tracksStock() ? max(0, min(Cart::MAX_QTY, $this->stock)) : Cart::MAX_QTY;
+    }
+
+    /** Tìm theo mã sản phẩm / mã biến thể; gõ kiểu "row-nrc" vẫn khớp ROWNRC (so cả dạng đã chuẩn hoá). */
+    public function scopeWhereCode(Builder $query, string $term): void
+    {
+        $like = fn (string $v) => '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $v).'%';
+        $codes = array_values(array_unique(array_filter([$term, ProductCode::normalize($term)])));
+        $match = function (Builder $q) use ($codes, $like) {
+            foreach ($codes as $code) {
+                $q->orWhereRaw("sku LIKE ? ESCAPE '!'", [$like($code)]);
+            }
+        };
+        $query->where(fn (Builder $q) => $q->where($match)->orWhereHas('variants', $match));
     }
 
     public function scopeOnSale(Builder $query): void

@@ -218,7 +218,8 @@ class ProductController extends Controller
         $base = Product::query()
             ->when($filter['q'] !== '', function (Builder $query) use ($filter) {
                 $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $filter['q']).'%';
-                $query->where(fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$like]));
+                // Tìm theo tên hoặc mã (mã sản phẩm, mã biến thể)
+                $query->where(fn ($q) => $q->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhere(fn ($c) => $c->whereCode($filter['q'])));
             })
             ->when($filter['category_id'] !== '', fn ($q) => $q->whereIn('category_id', $this->subtreeIds($categories, (int) $filter['category_id'])));
 

@@ -31,7 +31,7 @@ class ProductsExport extends BaseExport implements FromQuery, WithColumnFormatti
 
     public function headings(): array
     {
-        return ['Tên sản phẩm', 'Biến thể', 'Mã sản phẩm', 'Danh mục', 'Thương hiệu', 'Xuất xứ', 'Ảnh', 'Giá (đ)', 'Trạng thái'];
+        return ['Tên sản phẩm', 'Biến thể', 'Mã sản phẩm', 'Đơn vị tính', 'Danh mục', 'Thương hiệu', 'Xuất xứ', 'Ảnh', 'Giá (đ)', 'Trạng thái'];
     }
 
     /** @param  Product  $product */
@@ -41,6 +41,7 @@ class ProductsExport extends BaseExport implements FromQuery, WithColumnFormatti
             $product->name,
             $variant?->name,
             $variant?->sku ?: $product->sku,
+            $product->unit,
             $product->category?->name,
             $product->brand,
             $product->origin,
@@ -58,17 +59,17 @@ class ProductsExport extends BaseExport implements FromQuery, WithColumnFormatti
 
     protected function linkColumns(): array
     {
-        return ['G'];
+        return ['H'];
     }
 
     public function columnFormats(): array
     {
-        return ['H' => '#,##0'];
+        return ['I' => '#,##0'];
     }
 
     public function columnWidths(): array
     {
-        return ['A' => 55, 'B' => 24, 'C' => 30, 'D' => 24, 'E' => 22, 'F' => 14, 'G' => 70, 'H' => 14, 'I' => 12];
+        return ['A' => 55, 'B' => 24, 'C' => 18, 'D' => 12, 'E' => 30, 'F' => 24, 'G' => 14, 'H' => 70, 'I' => 14, 'J' => 12];
     }
 
     /** Số dòng sẽ ghi (không tính tiêu đề): sản phẩm không có biến thể + số biến thể. */

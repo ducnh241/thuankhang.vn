@@ -33,7 +33,7 @@ class ProductVariantTest extends TestCase
     private function form(array $data = []): array
     {
         return [
-            'name' => 'Son WSKIN', 'slug' => 'son-wskin', 'sku' => '', 'category_id' => (string) $this->category->id, 'price' => '350.000', 'vat_rate' => '10',
+            'name' => 'Son WSKIN', 'slug' => 'son-wskin', 'sku' => '', 'unit' => 'Thỏi', 'category_id' => (string) $this->category->id, 'price' => '350.000', 'vat_rate' => '10',
             'short_description' => '', 'description' => '<p></p>', 'status' => '1', 'is_featured' => '0', 'sort_order' => '0', 'variant_label' => 'Màu sắc', ...$data,
         ];
     }
@@ -60,7 +60,7 @@ class ProductVariantTest extends TestCase
         ]]))->assertSessionHasNoErrors();
         $product = Product::sole();
         $this->assertSame('Màu sắc', $product->variant_label);
-        $this->assertSame([['401 Cam san hô', 'WSK-401', null, 10], ['402 Hồng đào', null, 380000, null]],
+        $this->assertSame([['401 Cam san hô', 'WSK401', null, 10], ['402 Hồng đào', null, 380000, null]],
             $product->variants->map(fn ($v) => [$v->name, $v->sku, $v->price, $v->stock])->all());
 
         $this->get(route('backend.products.edit', $product))->assertSee('value="401 Cam san hô"', false)->assertSee('value="380.000"', false);

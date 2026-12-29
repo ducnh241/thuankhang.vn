@@ -9,6 +9,7 @@ use App\Models\ProductImage;
 use App\Models\ProductVariant;
 use App\Services\ProductImageImporter;
 use App\Services\ProductVariantSync;
+use App\Support\ProductCode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,8 @@ use Illuminate\Validation\ValidationException;
  * Khi sửa: có "images" = thay toàn bộ bộ ảnh (ảnh cũ không có trong danh sách bị xóa); "add_images" = thêm vào cuối.
  * Biến thể — "variants": danh sách đầy đủ (có = đồng bộ: id cũ giữ / sửa, không id thêm, thiếu thì xóa); mỗi phần tử
  *   {"id"?, "name", "sku"?, "price"?, "stock"?, "active"?, "image": số thứ tự ảnh (0 = ảnh đầu) | "image_id"}.
+ * Mã ("sku" sản phẩm / biến thể) theo chuẩn kế toán App\Support\ProductCode: tự bỏ dấu, khoảng trắng, - . _ → chữ + số ≤ 15
+ * ký tự, không trùng giữa mọi sản phẩm và biến thể. "unit" = đơn vị tính (không bắt buộc qua API; admin bắt buộc).
  */
 class ProductController extends Controller
 {
@@ -45,7 +48,7 @@ class ProductController extends Controller
         $products = Product::query()
             ->when($q !== '', function ($query) use ($q) {
                 $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q).'%';
-                $query->where(fn ($w) => $w->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhereRaw("sku LIKE ? ESCAPE '!'", [$like])
+                $query->where(fn ($w) => $w->whereRaw("name LIKE ? ESCAPE '!'", [$like])->orWhere(fn ($c) => $c->whereCode($q))
                     ->orWhereRaw("slug LIKE ? ESCAPE '!'", [$like])->orWhereRaw("brand LIKE ? ESCAPE '!'", [$like]));
             })
             ->when(isset($data['category_id']), fn ($query) => $query->where('category_id', (int) $data['category_id']))
@@ -199,6 +202,9 @@ class ProductController extends Controller
         $own = $product->variants()->pluck('id')->all();
         $rows = [];
         $names = [];
+        $skus = [];
+        $productSku = $product->sku;
+        $productId = $product->id;
         foreach (array_values($items) as $i => $item) {
             $key = "variants.{$i}";
             if (! is_array($item) || ! is_string($item['name'] ?? null) || trim($item['name']) === '') {
@@ -213,9 +219,15 @@ class ProductController extends Controller
             if ($id && ! in_array($id, $own, true)) {
                 throw ValidationException::withMessages(["{$key}.id" => 'Biến thể không thuộc sản phẩm này.']);
             }
-            $sku = isset($item['sku']) && trim((string) $item['sku']) !== '' ? Str::upper(trim((string) $item['sku'])) : null;
-            if ($sku !== null && (! preg_match('/^[A-Z0-9._-]{1,50}$/', $sku) || ProductVariant::where('sku', $sku)->when($id, fn ($q) => $q->whereKeyNot($id))->exists())) {
-                throw ValidationException::withMessages(["{$key}.sku" => 'SKU biến thể không hợp lệ hoặc đã có biến thể khác dùng.']);
+            $sku = isset($item['sku']) ? ProductCode::normalize((string) $item['sku']) : null;
+            if ($sku !== null && ! ProductCode::valid($sku)) {
+                throw ValidationException::withMessages(["{$key}.sku" => 'Mã biến thể: '.ProductCode::HINT]);
+            }
+            if ($sku !== null && (in_array($sku, $skus, true) || $sku === $productSku || ProductCode::taken($sku, $productId, $id))) {
+                throw ValidationException::withMessages(["{$key}.sku" => 'Mã '.$sku.' bị trùng hoặc đã có sản phẩm / biến thể khác dùng.']);
+            }
+            if ($sku !== null) {
+                $skus[] = $sku;
             }
             foreach (['price' => 100_000_000_000, 'stock' => 10_000_000] as $f => $max) {
                 if (isset($item[$f]) && (! is_numeric($item[$f]) || (int) $item[$f] < 0 || (int) $item[$f] > $max)) {
@@ -248,7 +260,10 @@ class ProductController extends Controller
             $merge['slug'] = Str::slug((string) $request->input('slug')) ?: null;
         }
         if (is_string($sku = $request->input('sku'))) {
-            $merge['sku'] = trim($sku) === '' ? null : Str::upper(trim($sku));
+            $merge['sku'] = ProductCode::normalize($sku);
+        }
+        if (is_string($unit = $request->input('unit'))) {
+            $merge['unit'] = trim(preg_replace('/\s+/u', ' ', $unit)) ?: null;
         }
         foreach (['brand', 'origin', 'short_description', 'meta_title', 'meta_description', 'variant_label'] as $f) {
             if (is_string($v = $request->input($f))) {
@@ -265,7 +280,8 @@ class ProductController extends Controller
         return [
             'name' => [$req, 'string', 'max:255'],
             'slug' => ['sometimes', 'nullable', 'string', 'max:255', 'alpha_dash:ascii', Rule::unique('products', 'slug')->ignore($product)],
-            'sku' => ['sometimes', 'nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('products', 'sku')->ignore($product)],
+            'sku' => ['sometimes', 'nullable', 'string', 'regex:'.ProductCode::PATTERN, fn ($attr, $value, $fail) => is_string($value) && ProductCode::taken($value, $product?->id ?? -1) ? $fail('Mã '.$value.' đã có sản phẩm hoặc biến thể khác dùng.') : null],
+            'unit' => ['sometimes', 'nullable', 'string', 'max:30'],
             'category_id' => [$req, 'integer', Rule::exists('categories', 'id')->where('type', Category::TYPE_PRODUCT)],
             'price' => [$req, 'integer', 'min:0', 'max:100000000000'],
             'stock' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:10000000'],
@@ -289,7 +305,7 @@ class ProductController extends Controller
     {
         return [
             'slug.unique' => 'Đường dẫn này đã có sản phẩm khác dùng (kể cả sản phẩm đã xóa).',
-            'sku.unique' => 'Mã SKU đã có sản phẩm khác dùng.',
+            'sku.regex' => 'Mã sản phẩm: '.ProductCode::HINT,
             'category_id.exists' => 'Danh mục sản phẩm không tồn tại.',
             'price.integer' => 'Giá là số nguyên (đồng).',
         ];
@@ -315,7 +331,7 @@ class ProductController extends Controller
     private function summary(Product $p): array
     {
         return [
-            'id' => $p->id, 'name' => $p->name, 'slug' => $p->slug, 'sku' => $p->sku, 'url' => url($p->url()),
+            'id' => $p->id, 'name' => $p->name, 'slug' => $p->slug, 'sku' => $p->sku, 'unit' => $p->unit, 'url' => url($p->url()),
             'category' => $p->category ? ['id' => $p->category->id, 'name' => $p->category->name] : null,
             'price' => $p->price, 'status' => $p->status, 'is_featured' => $p->is_featured, 'brand' => $p->brand,
             'cover' => $p->cover?->url(), 'variant_count' => $p->variants->count(), 'updated_at' => $p->updated_at?->toIso8601String(),
@@ -328,7 +344,7 @@ class ProductController extends Controller
         $index = $p->images->pluck('id')->flip();
 
         return [
-            ...collect($p->only(['id', 'name', 'slug', 'sku', 'price', 'stock', 'brand', 'origin', 'short_description', 'description',
+            ...collect($p->only(['id', 'name', 'slug', 'sku', 'unit', 'price', 'stock', 'brand', 'origin', 'short_description', 'description',
                 'meta_title', 'meta_description', 'status', 'is_featured', 'sort_order', 'variant_label']))->all(),
             'url' => url($p->url()),
             'category' => $p->category ? $p->category->only(['id', 'name', 'slug']) : null,
