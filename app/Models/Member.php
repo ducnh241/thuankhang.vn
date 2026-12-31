@@ -53,6 +53,7 @@ class Member extends Authenticatable
             'placed_at' => 'datetime',
             'cumulative_amount' => 'integer',
             'activated_at' => 'datetime',
+            'internal_at' => 'datetime',
             'last_login_at' => 'datetime',
             'qr_uploaded_at' => 'datetime',
         ];
@@ -237,6 +238,12 @@ class Member extends Authenticatable
     public function isActivated(): bool
     {
         return $this->activated_at !== null;
+    }
+
+    /** Thành viên nội bộ (App\Services\InternalMembers): kích hoạt + lên thẳng cấp cấu hình, không cần mua gói. */
+    public function isInternal(): bool
+    {
+        return $this->internal_at !== null;
     }
 
     /**

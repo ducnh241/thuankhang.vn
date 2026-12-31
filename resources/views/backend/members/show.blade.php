@@ -46,7 +46,7 @@
           <dt>Số điện thoại</dt><dd class="tabular-nums">{{ $member->phone }}</dd>
           <dt>Email</dt><dd>{{ $member->email ?: '—' }}</dd>
           <dt>Mã giới thiệu</dt><dd class="font-mono">{{ $member->referral_code }}</dd>
-          <dt>Cấp hiện tại</dt><dd>{{ $member->level?->name }}</dd>
+          <dt>Cấp hiện tại</dt><dd>{{ $member->level?->name }}@if ($member->isInternal()) <span class="ant-tag ant-tag-purple ml-1" data-internal-badge title="Thành viên nội bộ từ {{ $member->internal_at->format('d/m/Y') }}">Nội bộ</span>@endif</dd>
           <dt>Doanh số cộng dồn</dt>
           <dd class="tabular-nums">{{ Money::format($member->cumulative_amount) }} đ
             @if ($nextLevel)<span class="{{ $muted }}">— còn {{ Money::format($nextLevel->threshold_amount - $member->cumulative_amount) }} đ để lên {{ $nextLevel->name }}</span>@endif

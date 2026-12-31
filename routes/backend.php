@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\Backend\Affiliate\AffiliateSettingController;
 use App\Http\Controllers\Backend\Affiliate\CommissionRateController;
+use App\Http\Controllers\Backend\Affiliate\InternalMemberController;
 use App\Http\Controllers\Backend\Affiliate\KpiTierController;
 use App\Http\Controllers\Backend\Affiliate\LevelController;
 use App\Http\Controllers\Backend\AuditLogController;
@@ -72,6 +73,11 @@ Route::prefix('backend')->group(function () {
             Route::put('kpi', [KpiTierController::class, 'update'])->name('kpi.update')->can('affiliate_kpi/edit');
             Route::get('settings', [AffiliateSettingController::class, 'edit'])->name('settings.edit')->can('affiliate_setting');
             Route::put('settings', [AffiliateSettingController::class, 'update'])->name('settings.update')->can('affiliate_setting/edit');
+            // Thành viên nội bộ: lên thẳng cấp cấu hình, không cần mua gói (App\Services\InternalMembers)
+            Route::get('internal-members', [InternalMemberController::class, 'index'])->name('internal-members.index')->can('affiliate_setting');
+            Route::post('internal-members', [InternalMemberController::class, 'store'])->name('internal-members.store')->can('affiliate_setting/edit');
+            Route::put('internal-members/level', [InternalMemberController::class, 'updateLevel'])->name('internal-members.level')->can('affiliate_setting/edit');
+            Route::delete('internal-members/{member}', [InternalMemberController::class, 'destroy'])->name('internal-members.destroy')->can('affiliate_setting/edit');
         });
 
         // Thành viên website (A10; quyền: member, member/edit, member/lock, member/activate, member/referrer, member/reset_password)

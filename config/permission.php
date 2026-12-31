@@ -78,7 +78,7 @@ return [
         ],
     ],
     'affiliate_setting' => [
-        'label' => 'Tham số chung',
+        'label' => 'Tham số chung & thành viên nội bộ',
         'section' => 'Affiliate – Cấu hình',
         'items' => [
             'edit' => 'Sửa',

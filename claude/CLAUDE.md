@@ -471,6 +471,13 @@ cộng ví tái tiêu dùng). Migration `2026_11_29_000001` (bảng `wallet_topu
 - Hiển thị: trang Tài khoản của thành viên có khung "Cấp bậc của bạn" (đã mua, còn thiếu bao nhiêu để lên cấp kế, danh
   sách cấp); trang chi tiết thành viên trong quản trị có "Lịch sử lên cấp".
 - Đơn đã thanh toán từ trước khi có engine: chạy một lần `php artisan levels:count-paid-orders` (có `--dry-run`).
+- Thành viên nội bộ (31/12/2026, `App\Services\InternalMembers`, cột `members.internal_at`, trang Configuration → Internal
+  members `/backend/affiliate/internal-members`, quyền `affiliate_setting` (+ `/edit`)): thêm theo SĐT / mã giới thiệu → kích hoạt
+  ngay + lên thẳng cấp nội bộ (setting `aff_internal_level_id`, trống = cấp tên "Đại lý"; chỉ nâng, không hạ), hưởng hoa hồng /
+  ví / KPI như thường (rút vẫn cần KYC); CẤP BÙ các dòng F1 skipped (chưa kích hoạt / cấp 0%) theo cấp nội bộ + bảng tỉ lệ hiện
+  hành (dòng cũ superseded, revision + 1, bút toán `commission_adjust`). `CommissionEngine::stateAt` coi người đang nội bộ là đã
+  kích hoạt + tối thiểu cấp nội bộ. Bỏ khỏi danh sách: giữ cấp + hoa hồng. Đổi cấp nội bộ: nâng cả danh sách đang thấp hơn.
+  Hồ sơ thành viên có nhãn "Nội bộ". Test: `tests/Feature/InternalMembersTest.php`.
 - Hoa hồng F1 + ví: xem mục riêng bên dưới. Test: `tests/Feature/LevelEngineTest.php`.
 
 ## Trang chủ theo danh mục (27/11/2026)

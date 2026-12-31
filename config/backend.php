@@ -133,6 +133,7 @@ return [
                         ['label' => 'Commission rates', 'route' => 'backend.affiliate.commission.index', 'can' => 'affiliate_commission'],
                         ['label' => 'KPI tiers', 'route' => 'backend.affiliate.kpi.index', 'can' => 'affiliate_kpi'],
                         ['label' => 'Parameters', 'route' => 'backend.affiliate.settings.edit', 'can' => 'affiliate_setting'],
+                        ['label' => 'Internal members', 'route' => 'backend.affiliate.internal-members.index', 'can' => 'affiliate_setting'],
                     ],
                 ],
             ],

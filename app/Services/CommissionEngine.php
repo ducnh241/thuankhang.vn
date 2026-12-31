@@ -132,6 +132,8 @@ class CommissionEngine
      *   - đã kích hoạt: ngày kích hoạt không muộn hơn lúc đơn thanh toán, hoặc đã có đơn tự mua thanh toán trước đó;
      *   - cấp: cấp cao nhất đạt được nhờ tổng tiền hàng các đơn tự mua đã thanh toán TRƯỚC đơn này; đã kích hoạt (kể cả
      *     kích hoạt thủ công) thì tối thiểu là cấp hưởng hoa hồng thấp nhất; không bao giờ cao hơn cấp hiện tại.
+     *   - thành viên nội bộ (đang trong danh sách): coi như đã kích hoạt và tối thiểu cấp nội bộ, kể cả đơn thanh toán
+     *     trước lúc được chọn (chủ dự án chốt 31/12/2026: cấp bù hoa hồng các đơn cũ — InternalMembers::backPay()).
      *
      * @return array{0: ?Level, 1: bool}
      */
@@ -142,12 +144,16 @@ class CommissionEngine
             ->where(fn ($query) => $query->where('paid_at', '<', $paidAt)
                 ->orWhere(fn ($query) => $query->where('paid_at', $paidAt)->where('id', '<', $order->id)))
             ->sum('goods_amount');
-        $activated = $bought > 0 || ($member->activated_at !== null && $member->activated_at->lte($paidAt));
+        $internal = $member->isInternal() ? InternalMembers::level() : null;
+        $activated = $member->isInternal() || $bought > 0 || ($member->activated_at !== null && $member->activated_at->lte($paidAt));
 
         $level = LevelEngine::levelFor($bought);
         $floor = $activated ? Level::earning()->firstWhere('active', true) : null;
         if ($floor && (! $level || $floor->threshold_amount > $level->threshold_amount)) {
             $level = $floor;
+        }
+        if ($internal && (! $level || $internal->threshold_amount > $level->threshold_amount)) {
+            $level = $internal;
         }
         $current = $member->level;
         if ($current && (! $level || $level->threshold_amount > $current->threshold_amount)) {

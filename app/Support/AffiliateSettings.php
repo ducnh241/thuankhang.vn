@@ -43,6 +43,8 @@ class AffiliateSettings
         'profit_share_slots' => ['profit_share', 'Số người được chia mỗi nhóm (top)', 'int', 100, ['required', 'min:1', 'max:10000'], 'Nhóm đông hơn số này thì chỉ người vào trước được chia, còn lại chờ.'],
         // Sửa ở trang KPI (A4)
         'kpi_pay_day' => [null, 'Ngày trả thưởng KPI hằng tháng', 'int', 10, ['required', 'min:1', 'max:28'], null],
+        // Sửa ở trang Thành viên nội bộ (App\Services\InternalMembers); null = cấp tên "Đại lý"
+        'internal_level_id' => [null, 'Cấp của thành viên nội bộ', 'int', null, ['nullable', 'integer'], null],
     ];
 
     /** Giá trị đã ép kiểu (percent: "5.00", money / int: int, còn lại: chuỗi); chưa lưu → mặc định. */
